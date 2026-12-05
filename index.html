@@ -11,7 +11,6 @@
   <style>
     :root {
       --bg: #07090f;
-      --surface: rgba(17, 22, 34, 0.78);
       --border: rgba(255, 255, 255, 0.11);
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -43,7 +42,6 @@
       overflow: hidden;
     }
 
-    /* Dynamic Ambient Backdrop */
     #ambient-bg {
       position: absolute;
       inset: 0;
@@ -65,7 +63,7 @@
       -webkit-mask-image: radial-gradient(ellipse at 50% 42%, black 22%, transparent 80%);
     }
 
-    /* Living Room Shelf Layout */
+    /* Main Living Room Shell */
     #hub-view {
       position: relative;
       z-index: 2;
@@ -74,7 +72,7 @@
       display: grid;
       grid-template-rows: auto 1fr auto;
       padding: clamp(16px, 2.8vh, 32px) clamp(20px, 4vw, 56px);
-      gap: clamp(14px, 2.4vh, 28px);
+      gap: clamp(14px, 2.2vh, 26px);
       transition: opacity 0.2s ease;
     }
 
@@ -89,6 +87,13 @@
       align-items: center;
       justify-content: space-between;
       gap: 16px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
     }
 
     .brand {
@@ -110,10 +115,7 @@
       flex-shrink: 0;
     }
 
-    .brand-orb svg {
-      width: 22px;
-      height: 22px;
-    }
+    .brand-orb svg { width: 22px; height: 22px; }
 
     .brand-title {
       font-size: clamp(19px, 2.2vw, 24px);
@@ -130,6 +132,25 @@
       text-transform: uppercase;
       margin-top: 2px;
     }
+
+    .back-btn {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .back-btn.visible { display: inline-flex; }
+    .back-btn:hover { background: rgba(255, 255, 255, 0.14); border-color: var(--active-accent); }
 
     .top-actions {
       display: flex;
@@ -182,7 +203,7 @@
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
-      transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+      transition: background 0.14s ease, border-color 0.14s ease;
     }
 
     .top-btn:hover, .top-btn:focus-visible {
@@ -190,6 +211,8 @@
       border-color: var(--xbox);
       outline: none;
     }
+
+    .top-btn.hidden { display: none; }
 
     .kbd-chip {
       display: inline-flex;
@@ -211,22 +234,192 @@
     .kbd-chip.btn-x { background: #3b82f6; color: #fff; }
     .kbd-chip.btn-y { background: #eab308; color: #1c1402; }
 
-    /* Hero 4-Card Shelf */
-    .shelf-stage {
+    /* Center Stage (Consoles Home OR Active Console Game Shelf) */
+    .center-stage {
       display: flex;
       align-items: center;
       justify-content: center;
       min-height: 0;
+      overflow-y: auto;
+      padding: 10px 6px;
     }
 
+    /* LEVEL 1: 3-Console Hardware Showcase */
+    .console-grid {
+      width: 100%;
+      max-width: 1320px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(18px, 2.4vw, 32px);
+      align-items: stretch;
+    }
+
+    .console-grid.hidden { display: none; }
+
+    .console-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-radius: 24px;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(20, 26, 40, 0.88) 0%, rgba(10, 13, 21, 0.96) 100%);
+      border: 2px solid rgba(255, 255, 255, 0.11);
+      cursor: pointer;
+      text-align: left;
+      color: inherit;
+      font-family: inherit;
+      min-height: clamp(320px, 48dvh, 450px);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.2s ease,
+                  box-shadow 0.24s ease,
+                  filter 0.2s ease;
+      filter: brightness(0.86);
+    }
+
+    .console-card.selected {
+      transform: translateY(-8px) scale(1.03);
+      border-color: var(--card-accent, #10b981);
+      box-shadow:
+        0 26px 58px rgba(0, 0, 0, 0.75),
+        0 0 0 3px rgba(255, 255, 255, 0.14),
+        0 0 46px var(--card-glow, rgba(16, 185, 129, 0.36));
+      filter: brightness(1.03);
+      z-index: 4;
+    }
+
+    .console-card:focus-visible { outline: none; }
+
+    .console-spotlight {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .console-top {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 20px 0;
+    }
+
+    .console-era {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.9px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(7, 10, 16, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+    }
+
+    .console-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    .console-hw-stage {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 22px 10px;
+    }
+
+    .console-hw-img {
+      max-width: 96%;
+      max-height: 220px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 18px 26px rgba(0, 0, 0, 0.78));
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .console-card.selected .console-hw-img {
+      transform: scale(1.06) translateY(-4px);
+    }
+
+    .console-bottom {
+      position: relative;
+      z-index: 2;
+      padding: 16px 22px 22px;
+      background: linear-gradient(180deg, rgba(9, 12, 20, 0) 0%, rgba(9, 12, 20, 0.88) 40%, rgba(9, 12, 20, 0.98) 100%);
+    }
+
+    .console-name {
+      font-size: clamp(22px, 2.3vw, 28px);
+      font-weight: 900;
+      letter-spacing: -0.4px;
+      color: #fff;
+    }
+
+    .console-desc {
+      margin-top: 5px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .card-cta {
+      margin-top: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #fff;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .console-card.selected .card-cta,
+    .game-card.selected .card-cta {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .card-accent-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 4px;
+      background: var(--card-accent, #10b981);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 3;
+    }
+
+    .console-card.selected .card-accent-bar,
+    .game-card.selected .card-accent-bar { opacity: 1; }
+
+    /* LEVEL 2: Console Game Library Grid (scales cleanly from 1 to 10+ games) */
     .game-grid {
       width: 100%;
       max-width: 1360px;
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: clamp(14px, 2vw, 26px);
-      align-items: stretch;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: clamp(14px, 1.8vw, 24px);
     }
+
+    .game-grid.hidden { display: none; }
 
     .game-card {
       position: relative;
@@ -240,8 +433,8 @@
       text-align: left;
       color: inherit;
       font-family: inherit;
+      width: clamp(220px, 21vw, 278px);
       aspect-ratio: 4 / 5;
-      max-height: 58dvh;
       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
                   border-color 0.2s ease,
                   box-shadow 0.24s ease,
@@ -250,10 +443,10 @@
     }
 
     .game-card.selected {
-      transform: translateY(-8px) scale(1.035);
+      transform: translateY(-7px) scale(1.035);
       border-color: var(--card-accent, #10b981);
       box-shadow:
-        0 24px 54px rgba(0, 0, 0, 0.72),
+        0 24px 52px rgba(0, 0, 0, 0.72),
         0 0 0 3px rgba(255, 255, 255, 0.14),
         0 0 42px var(--card-glow, rgba(16, 185, 129, 0.35));
       filter: brightness(1.03) saturate(1.08);
@@ -286,41 +479,13 @@
       pointer-events: none;
     }
 
-    .card-cover-stage {
-      position: relative;
-      z-index: 2;
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 12px 16px 4px;
-    }
-
-    .card-cover-img {
-      max-width: 100%;
-      max-height: 100%;
-      width: auto;
-      height: auto;
-      object-fit: contain;
-      border-radius: 10px;
-      box-shadow:
-        0 14px 30px rgba(0, 0, 0, 0.72),
-        0 0 0 1px rgba(255, 255, 255, 0.14);
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .game-card.selected .card-cover-img {
-      transform: scale(1.035);
-    }
-
     .card-top {
       position: relative;
       z-index: 2;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 14px 0;
+      padding: 13px 13px 0;
       gap: 8px;
     }
 
@@ -351,23 +516,49 @@
 
     .save-badge.has-save { display: inline-flex; }
 
+    .card-cover-stage {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 14px 4px;
+    }
+
+    .card-cover-img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 10px;
+      box-shadow:
+        0 14px 30px rgba(0, 0, 0, 0.72),
+        0 0 0 1px rgba(255, 255, 255, 0.14);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .game-card.selected .card-cover-img { transform: scale(1.035); }
+
     .card-bottom {
       position: relative;
       z-index: 2;
-      padding: 12px 18px 16px;
+      padding: 10px 16px 15px;
     }
 
     .card-title {
-      font-size: clamp(18px, 1.85vw, 24px);
+      font-size: clamp(16px, 1.55vw, 21px);
       font-weight: 900;
-      line-height: 1.12;
+      line-height: 1.14;
       letter-spacing: -0.3px;
       color: #fff;
-      text-shadow: 0 3px 16px rgba(0, 0, 0, 0.6);
+      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.6);
     }
 
     .card-meta {
-      margin-top: 6px;
+      margin-top: 5px;
       font-size: 12px;
       font-weight: 600;
       color: #cbd5e1;
@@ -377,41 +568,7 @@
       gap: 8px;
     }
 
-    .card-cta {
-      margin-top: 12px;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      color: #fff;
-      opacity: 0;
-      transform: translateY(4px);
-      transition: opacity 0.18s ease, transform 0.18s ease;
-    }
-
-    .game-card.selected .card-cta {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .card-accent-bar {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 4px;
-      background: var(--card-accent, #10b981);
-      opacity: 0;
-      transition: opacity 0.2s ease;
-      z-index: 3;
-    }
-
-    .game-card.selected .card-accent-bar { opacity: 1; }
-
-    /* Bottom Active Game Info & Legend Dock */
+    /* Bottom Dock */
     .dock {
       display: flex;
       align-items: center;
@@ -498,7 +655,7 @@
       color: #fff;
     }
 
-    /* Embedded Stage Iframe (preserves Fullscreen across game launches & switches) */
+    /* Full-Bleed Embedded Stage Iframe */
     #stage-container {
       position: fixed;
       inset: 0;
@@ -507,9 +664,7 @@
       display: none;
     }
 
-    #app-shell.playing #stage-container {
-      display: block;
-    }
+    #app-shell.playing #stage-container { display: block; }
 
     #stage-frame {
       width: 100%;
@@ -519,7 +674,7 @@
       background: #000;
     }
 
-    /* Controls Guide Modal (X Button) */
+    /* Controls Guide Modal */
     #guide-modal {
       position: fixed;
       inset: 0;
@@ -553,10 +708,7 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
 
-    .guide-head h3 {
-      font-size: 20px;
-      font-weight: 800;
-    }
+    .guide-head h3 { font-size: 20px; font-weight: 800; }
 
     .guide-rows {
       display: flex;
@@ -599,7 +751,7 @@
       justify-content: flex-end;
     }
 
-    /* Responsive Mobile & Compact Tablet Layout */
+    /* Responsive Mobile & Compact Tablet */
     @media (max-width: 900px) {
       html, body, #app-shell { overflow-y: auto; }
       #hub-view {
@@ -607,28 +759,18 @@
         min-height: 100dvh;
         grid-template-rows: auto auto auto;
       }
-      .game-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .game-card {
-        max-height: none;
-        aspect-ratio: 4 / 5;
-      }
-      .dock {
-        flex-direction: column;
-        align-items: stretch;
-      }
+      .console-grid { grid-template-columns: 1fr; }
+      .console-card { min-height: 250px; }
+      .console-hw-img { max-height: 150px; }
+      .game-card { width: calc(50% - 8px); }
+      .dock { flex-direction: column; align-items: stretch; }
     }
 
     @media (max-width: 520px) {
       .top-bar { flex-direction: column; align-items: stretch; gap: 10px; }
       .top-actions { justify-content: flex-start; }
       .brand-sub { display: none; }
-      .pad-pill { font-size: 12px; padding: 7px 11px; }
-      .top-btn { font-size: 12px; padding: 7px 12px; }
-      .game-grid { gap: 12px; }
-      .card-bottom { padding: 12px 13px 14px; }
-      .card-title { font-size: 16px; }
+      .pad-pill, .top-btn, .back-btn { font-size: 12px; padding: 7px 12px; }
       .card-cta { display: none; }
     }
   </style>
@@ -641,16 +783,22 @@
     <main id="hub-view">
       <!-- Top Bar -->
       <header class="top-bar">
-        <div class="brand">
-          <div class="brand-orb" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="9.5" stroke="#10b981" stroke-width="2.2"/>
-              <path d="M7.5 7.5 L16.5 16.5 M16.5 7.5 L7.5 16.5" stroke="#10b981" stroke-width="2.2" stroke-linecap="round"/>
-            </svg>
-          </div>
-          <div>
-            <div class="brand-title">Xbox Arcade</div>
-            <div class="brand-sub">Living Room Classics</div>
+        <div class="brand-row">
+          <button class="back-btn" id="btn-back-consoles" type="button">
+            <span class="kbd-chip btn-b">B</span>
+            <span>Consoles</span>
+          </button>
+          <div class="brand">
+            <div class="brand-orb" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="9.5" stroke="#10b981" stroke-width="2.2"/>
+                <path d="M7.5 7.5 L16.5 16.5 M16.5 7.5 L7.5 16.5" stroke="#10b981" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <div class="brand-title" id="header-title">Xbox Arcade</div>
+              <div class="brand-sub" id="header-sub">Select a Console</div>
+            </div>
           </div>
         </div>
 
@@ -659,7 +807,7 @@
             <span class="pad-dot"></span>
             <span id="pad-status">Connect Xbox Controller</span>
           </div>
-          <button class="top-btn" id="btn-guide" type="button">
+          <button class="top-btn hidden" id="btn-guide" type="button">
             <span class="kbd-chip btn-x">X</span>
             <span>Controls</span>
           </button>
@@ -670,28 +818,29 @@
         </div>
       </header>
 
-      <!-- 4-Game Living Room Shelf -->
-      <section class="shelf-stage" aria-label="Game Shelf">
-        <div class="game-grid" id="game-grid"></div>
+      <!-- Center Stage: Level 1 (Consoles) or Level 2 (Console's Games) -->
+      <section class="center-stage" aria-label="Arcade Library">
+        <div class="console-grid" id="console-grid"></div>
+        <div class="game-grid hidden" id="game-grid"></div>
       </section>
 
-      <!-- Active Game Info & Controller Legend Dock -->
+      <!-- Bottom Info & Action Dock -->
       <footer class="dock">
         <div class="dock-game">
-          <button class="dock-play-btn" id="btn-play" type="button">
+          <button class="dock-play-btn" id="btn-primary" type="button">
             <span class="kbd-chip btn-a">A</span>
-            <span>Play Now</span>
+            <span id="btn-primary-label">Open Console</span>
           </button>
           <div class="dock-titles">
-            <h2 id="dock-title">Contra</h2>
-            <p id="dock-sub">1987 · Konami · 1–2P Co-op</p>
+            <h2 id="dock-title">Nintendo</h2>
+            <p id="dock-sub">8-Bit · 1985</p>
           </div>
         </div>
         <div class="dock-legend" id="dock-legend"></div>
       </footer>
     </main>
 
-    <!-- Full-Bleed Embedded Game Stage (keeps Fullscreen alive across games) -->
+    <!-- Full-Bleed Embedded Game Stage (keeps Fullscreen alive across games & shelves) -->
     <div id="stage-container">
       <iframe id="stage-frame" title="Game Stage" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
     </div>
@@ -700,7 +849,7 @@
     <div id="guide-modal" role="dialog" aria-modal="true" aria-label="Xbox Controller Guide">
       <div class="guide-card">
         <div class="guide-head">
-          <h3 id="guide-title">Contra — Xbox Controls</h3>
+          <h3 id="guide-title">Controls</h3>
           <button class="top-btn" id="btn-guide-close" type="button">
             <span class="kbd-chip btn-b">B</span>
             <span>Close</span>
@@ -720,26 +869,34 @@
     </div>
   </div>
 
-  <script src="games.js?v=3"></script>
-  <script src="state-store.js?v=3"></script>
+  <script src="games.js?v=4"></script>
+  <script src="state-store.js?v=4"></script>
   <script>
     (function () {
       'use strict';
 
-      const GAMES = window.XBOX_ARCADE_GAMES;
+      const CONSOLES = window.XBOX_ARCADE_CONSOLES;
+      const ALL_GAMES = window.XBOX_ARCADE_GAMES;
+
       const shellEl = document.getElementById('app-shell');
       const ambientEl = document.getElementById('ambient-bg');
-      const gridEl = document.getElementById('game-grid');
+      const consoleGridEl = document.getElementById('console-grid');
+      const gameGridEl = document.getElementById('game-grid');
+      const backBtnEl = document.getElementById('btn-back-consoles');
+      const guideBtnEl = document.getElementById('btn-guide');
       const stageFrame = document.getElementById('stage-frame');
       const guideModal = document.getElementById('guide-modal');
 
-      let selectedIndex = 0;
+      let currentView = 'consoles'; // 'consoles' | 'games'
+      let selectedConsoleIdx = 0;
+      let activeConsoleId = CONSOLES[0].id;
+      let currentGames = [];
+      let selectedGameIdx = 0;
       let isPlaying = false;
       let guideOpen = false;
       let saveMetaMap = {};
       let audioCtx = null;
 
-      // Subtle Web Audio tactile UI feedback
       function playUiTone(freq, duration = 0.055, gainVal = 0.045) {
         try {
           const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -759,46 +916,130 @@
         } catch (_) {}
       }
 
-      // Render 4 Hero Game Cards with authentic classic box art
-      gridEl.innerHTML = GAMES.map((g, idx) => {
-        const cover = g.coverUrl || `art/${g.id}.jpg`;
-        return `
-        <button class="game-card" data-idx="${idx}" data-id="${g.id}" type="button"
-          style="--card-accent: ${g.accent}; --card-glow: ${g.glow};">
-          <img class="card-art-bg" src="${cover}" alt="" aria-hidden="true">
-          <div class="card-scrim"></div>
-          <div class="card-top">
-            <span class="console-tag">${g.console}</span>
-            <span class="save-badge" data-save-for="${g.id}">SAVED</span>
-          </div>
-          <div class="card-cover-stage">
-            <img class="card-cover-img" src="${cover}" alt="${g.title} classic box art">
-          </div>
-          <div class="card-bottom">
-            <div class="card-title">${g.title}</div>
-            <div class="card-meta">
-              <span>${g.year}</span>
-              <span>${g.players}</span>
-            </div>
-            <div class="card-cta">
-              <span class="kbd-chip btn-a">A</span>
-              <span>Launch</span>
-            </div>
-          </div>
-          <div class="card-accent-bar"></div>
-        </button>
-      `;
-      }).join('');
+      function gamesForConsole(cid) {
+        return ALL_GAMES.filter(g => g.consoleId === cid);
+      }
 
-      const cards = Array.from(gridEl.querySelectorAll('.game-card'));
+      // Render Level 1: 3 Console Hardware Cards
+      function renderConsoles() {
+        consoleGridEl.innerHTML = CONSOLES.map((c, idx) => {
+          const count = gamesForConsole(c.id).length;
+          return `
+            <button class="console-card" data-cidx="${idx}" data-cid="${c.id}" type="button"
+              style="--card-accent: ${c.accent}; --card-glow: ${c.glow};">
+              <div class="console-spotlight" style="background: ${c.spotlight};"></div>
+              <div class="console-top">
+                <span class="console-era">${c.era}</span>
+                <span class="console-count">${count} ${count === 1 ? 'Game' : 'Games'}</span>
+              </div>
+              <div class="console-hw-stage">
+                <img class="console-hw-img" src="${c.imageUrl}" alt="${c.fullName}">
+              </div>
+              <div class="console-bottom">
+                <div class="console-name">${c.name}</div>
+                <div class="console-desc">${c.tagline}</div>
+                <div class="card-cta">
+                  <span class="kbd-chip btn-a">A</span>
+                  <span>Enter ${c.shortName}</span>
+                </div>
+              </div>
+              <div class="card-accent-bar"></div>
+            </button>
+          `;
+        }).join('');
 
-      function updateSelection(idx, silent = false) {
-        const next = (idx + GAMES.length) % GAMES.length;
-        if (!silent && next !== selectedIndex) playUiTone(420, 0.045, 0.035);
-        selectedIndex = next;
-        const g = GAMES[selectedIndex];
+        consoleGridEl.querySelectorAll('.console-card').forEach((card, i) => {
+          card.addEventListener('mouseenter', () => {
+            if (!isPlaying && currentView === 'consoles') selectConsole(i);
+          });
+          card.addEventListener('click', () => {
+            selectConsole(i, true);
+            openConsole(CONSOLES[i].id);
+          });
+        });
+      }
 
-        cards.forEach((c, i) => c.classList.toggle('selected', i === selectedIndex));
+      function selectConsole(idx, silent = false) {
+        const next = (idx + CONSOLES.length) % CONSOLES.length;
+        if (!silent && next !== selectedConsoleIdx) playUiTone(390, 0.045, 0.035);
+        selectedConsoleIdx = next;
+        const c = CONSOLES[selectedConsoleIdx];
+        const count = gamesForConsole(c.id).length;
+
+        consoleGridEl.querySelectorAll('.console-card').forEach((el, i) => {
+          el.classList.toggle('selected', i === selectedConsoleIdx);
+        });
+
+        document.documentElement.style.setProperty('--active-accent', c.accent);
+        document.documentElement.style.setProperty('--active-glow', c.glow);
+        ambientEl.style.background = c.bgTint;
+
+        document.getElementById('btn-primary-label').textContent = `Open ${c.shortName}`;
+        document.getElementById('dock-title').textContent = c.fullName;
+        document.getElementById('dock-sub').textContent = `${c.era} · ${count} ${count === 1 ? 'Classic Ready' : 'Classics Ready'}`;
+        document.getElementById('dock-legend').innerHTML = `
+          <span class="legend-item"><span class="legend-key">◀ ▶</span><span>Choose Console</span></span>
+          <span class="legend-item"><span class="legend-key">A</span><span>Open Library</span></span>
+          <span class="legend-item"><span class="legend-key">Y</span><span>Fullscreen</span></span>
+        `;
+      }
+
+      // Render Level 2: Games inside Selected Console
+      function renderConsoleGames(cid) {
+        currentGames = gamesForConsole(cid);
+        gameGridEl.innerHTML = currentGames.map((g, idx) => {
+          const cover = g.coverUrl || `art/${g.id}.jpg`;
+          const hasSave = Boolean(saveMetaMap[g.id]);
+          return `
+            <button class="game-card" data-gidx="${idx}" data-gid="${g.id}" type="button"
+              style="--card-accent: ${g.accent}; --card-glow: ${g.glow};">
+              <img class="card-art-bg" src="${cover}" alt="" aria-hidden="true">
+              <div class="card-scrim"></div>
+              <div class="card-top">
+                <span class="console-tag">${g.console}</span>
+                <span class="save-badge ${hasSave ? 'has-save' : ''}" data-save-for="${g.id}">SAVED</span>
+              </div>
+              <div class="card-cover-stage">
+                <img class="card-cover-img" src="${cover}" alt="${g.title} classic box art">
+              </div>
+              <div class="card-bottom">
+                <div class="card-title">${g.title}</div>
+                <div class="card-meta">
+                  <span>${g.year}</span>
+                  <span>${g.players}</span>
+                </div>
+                <div class="card-cta">
+                  <span class="kbd-chip btn-a">A</span>
+                  <span>Launch</span>
+                </div>
+              </div>
+              <div class="card-accent-bar"></div>
+            </button>
+          `;
+        }).join('');
+
+        gameGridEl.querySelectorAll('.game-card').forEach((card, i) => {
+          card.addEventListener('mouseenter', () => {
+            if (!isPlaying && !guideOpen && currentView === 'games') selectGame(i);
+          });
+          card.addEventListener('click', () => {
+            selectGame(i, true);
+            launchGame(currentGames[i].id);
+          });
+        });
+      }
+
+      function selectGame(idx, silent = false) {
+        if (!currentGames.length) return;
+        const next = (idx + currentGames.length) % currentGames.length;
+        if (!silent && next !== selectedGameIdx) playUiTone(440, 0.045, 0.035);
+        selectedGameIdx = next;
+        const g = currentGames[selectedGameIdx];
+
+        const cards = gameGridEl.querySelectorAll('.game-card');
+        cards.forEach((el, i) => el.classList.toggle('selected', i === selectedGameIdx));
+        if (cards[selectedGameIdx]) cards[selectedGameIdx].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
         document.documentElement.style.setProperty('--active-accent', g.accent);
         document.documentElement.style.setProperty('--active-glow', g.glow);
         ambientEl.style.background = g.bgTint;
@@ -806,6 +1047,7 @@
         const saveInfo = saveMetaMap[g.id]
           ? ` · Saved ${window.ArcadeStateStore.formatRelativeTime(saveMetaMap[g.id].savedAt)}`
           : '';
+        document.getElementById('btn-primary-label').textContent = 'Play Now';
         document.getElementById('dock-title').textContent = g.title;
         document.getElementById('dock-sub').textContent = `${g.subtitle} · ${g.players}${saveInfo}`;
         document.getElementById('dock-legend').innerHTML = g.legend.map(([key, label]) => `
@@ -816,13 +1058,49 @@
         `).join('');
       }
 
+      function showConsolesHome(silent = false) {
+        if (!silent) playUiTone(310, 0.05, 0.035);
+        currentView = 'consoles';
+        guideOpen = false;
+        guideModal.classList.remove('open');
+        consoleGridEl.classList.remove('hidden');
+        gameGridEl.classList.add('hidden');
+        backBtnEl.classList.remove('visible');
+        guideBtnEl.classList.add('hidden');
+        document.getElementById('header-title').textContent = 'Xbox Arcade';
+        document.getElementById('header-sub').textContent = 'Select a Console';
+        selectConsole(selectedConsoleIdx, true);
+        resetPadEdges();
+      }
+
+      function openConsole(cid, focusGameId = null) {
+        const c = window.XBOX_ARCADE_CONSOLE_MAP[cid] || CONSOLES[0];
+        activeConsoleId = c.id;
+        selectedConsoleIdx = CONSOLES.findIndex(x => x.id === c.id);
+        currentView = 'games';
+        playUiTone(520, 0.06, 0.04);
+
+        consoleGridEl.classList.add('hidden');
+        gameGridEl.classList.remove('hidden');
+        backBtnEl.classList.add('visible');
+        guideBtnEl.classList.remove('hidden');
+
+        document.getElementById('header-title').textContent = c.name;
+        document.getElementById('header-sub').textContent = `${c.era} · ${gamesForConsole(c.id).length} ${gamesForConsole(c.id).length === 1 ? 'Game' : 'Games'}`;
+
+        renderConsoleGames(c.id);
+        const startIdx = focusGameId ? Math.max(0, currentGames.findIndex(g => g.id === focusGameId)) : 0;
+        selectedGameIdx = startIdx;
+        selectGame(startIdx, true);
+        resetPadEdges();
+      }
+
       async function refreshSaveBadges() {
         saveMetaMap = await window.ArcadeStateStore.listMeta();
         document.querySelectorAll('.save-badge').forEach((el) => {
-          const id = el.dataset.saveFor;
-          el.classList.toggle('has-save', Boolean(saveMetaMap[id]));
+          el.classList.toggle('has-save', Boolean(saveMetaMap[el.dataset.saveFor]));
         });
-        updateSelection(selectedIndex, true);
+        if (currentView === 'games') selectGame(selectedGameIdx, true);
       }
 
       function toggleFullscreen() {
@@ -838,7 +1116,8 @@
       }
 
       function openGuide() {
-        const g = GAMES[selectedIndex];
+        if (currentView !== 'games' || !currentGames[selectedGameIdx]) return;
+        const g = currentGames[selectedGameIdx];
         document.getElementById('guide-title').textContent = `${g.title} — Xbox Controls`;
         document.getElementById('guide-rows').innerHTML = g.controlsDetail.map(([action, keys]) => `
           <div class="guide-row">
@@ -858,9 +1137,25 @@
       }
 
       function launchGame(gameId) {
-        const idx = GAMES.findIndex(g => g.id === gameId);
-        if (idx >= 0) selectedIndex = idx;
-        const g = GAMES[selectedIndex];
+        const g = window.XBOX_ARCADE_GAME_MAP[gameId];
+        if (!g) return;
+        // Keep console shelf synced to this game so returning lands cleanly on its console
+        activeConsoleId = g.consoleId;
+        selectedConsoleIdx = Math.max(0, CONSOLES.findIndex(c => c.id === g.consoleId));
+        if (currentView !== 'games' || !currentGames.some(x => x.id === g.id)) {
+          renderConsoleGames(g.consoleId);
+          currentView = 'games';
+          consoleGridEl.classList.add('hidden');
+          gameGridEl.classList.remove('hidden');
+          backBtnEl.classList.add('visible');
+          guideBtnEl.classList.remove('hidden');
+          const c = window.XBOX_ARCADE_CONSOLE_MAP[g.consoleId];
+          document.getElementById('header-title').textContent = c.name;
+          document.getElementById('header-sub').textContent = `${c.era} · ${currentGames.length} ${currentGames.length === 1 ? 'Game' : 'Games'}`;
+        }
+        selectedGameIdx = Math.max(0, currentGames.findIndex(x => x.id === g.id));
+        selectGame(selectedGameIdx, true);
+
         playUiTone(580, 0.08, 0.045);
         setTimeout(() => playUiTone(880, 0.11, 0.04), 60);
 
@@ -877,64 +1172,65 @@
       function returnToShelf() {
         isPlaying = false;
         shellEl.classList.remove('playing');
-        // Completely unload WASM core to free 100% of Xbox Edge RAM
         stageFrame.src = 'about:blank';
         resetPadEdges();
         refreshSaveBadges();
         window.focus();
       }
 
-      // Listen to messages from embedded play.html stage
+      // Embedded play.html communication
       window.addEventListener('message', (e) => {
         if (!e.data || typeof e.data !== 'object') return;
-        if (e.data.type === 'xbox-arcade-shelf') {
-          returnToShelf();
-        } else if (e.data.type === 'xbox-arcade-fullscreen') {
-          toggleFullscreen();
-        } else if (e.data.type === 'xbox-arcade-switch' && e.data.gameId) {
-          launchGame(e.data.gameId);
-        }
+        if (e.data.type === 'xbox-arcade-shelf') returnToShelf();
+        else if (e.data.type === 'xbox-arcade-fullscreen') toggleFullscreen();
+        else if (e.data.type === 'xbox-arcade-switch' && e.data.gameId) launchGame(e.data.gameId);
       });
 
-      // Mouse / Xbox Browse Controls clicks
-      cards.forEach((card, i) => {
-        card.addEventListener('mouseenter', () => {
-          if (!isPlaying && !guideOpen) updateSelection(i);
-        });
-        card.addEventListener('click', () => {
-          updateSelection(i, true);
-          launchGame(GAMES[i].id);
-        });
-      });
-
-      document.getElementById('btn-play').addEventListener('click', () => launchGame(GAMES[selectedIndex].id));
+      // UI Button Bindings
+      backBtnEl.addEventListener('click', () => showConsolesHome());
       document.getElementById('btn-fs').addEventListener('click', toggleFullscreen);
-      document.getElementById('btn-guide').addEventListener('click', openGuide);
+      guideBtnEl.addEventListener('click', openGuide);
       document.getElementById('btn-guide-close').addEventListener('click', closeGuide);
-      document.getElementById('btn-guide-play').addEventListener('click', () => launchGame(GAMES[selectedIndex].id));
+      document.getElementById('btn-guide-play').addEventListener('click', () => {
+        if (currentGames[selectedGameIdx]) launchGame(currentGames[selectedGameIdx].id);
+      });
+      document.getElementById('btn-primary').addEventListener('click', () => {
+        if (currentView === 'consoles') openConsole(CONSOLES[selectedConsoleIdx].id);
+        else if (currentGames[selectedGameIdx]) launchGame(currentGames[selectedGameIdx].id);
+      });
       document.addEventListener('fullscreenchange', updateFsLabel);
 
-      // Keyboard navigation on the Shelf
+      // Keyboard navigation
       window.addEventListener('keydown', (e) => {
         if (isPlaying) return;
         if (guideOpen) {
           if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); closeGuide(); }
-          else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); launchGame(GAMES[selectedIndex].id); }
+          else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (currentGames[selectedGameIdx]) launchGame(currentGames[selectedGameIdx].id); }
           return;
         }
-        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); updateSelection(selectedIndex + 1); }
-        else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); updateSelection(selectedIndex - 1); }
-        else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); launchGame(GAMES[selectedIndex].id); }
-        else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); }
-        else if (e.key === 'x' || e.key === 'X' || e.key === '?') { e.preventDefault(); openGuide(); }
+        if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); return; }
+
+        if (currentView === 'consoles') {
+          if (e.key === 'ArrowRight' || e.key === 'd') { e.preventDefault(); selectConsole(selectedConsoleIdx + 1); }
+          else if (e.key === 'ArrowLeft' || e.key === 'a') { e.preventDefault(); selectConsole(selectedConsoleIdx - 1); }
+          else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openConsole(CONSOLES[selectedConsoleIdx].id); }
+        } else {
+          if (e.key === 'ArrowRight' || e.key === 'd') { e.preventDefault(); selectGame(selectedGameIdx + 1); }
+          else if (e.key === 'ArrowLeft' || e.key === 'a') { e.preventDefault(); selectGame(selectedGameIdx - 1); }
+          else if (e.key === 'ArrowDown' || e.key === 's') { e.preventDefault(); selectGame(selectedGameIdx + 1); }
+          else if (e.key === 'ArrowUp' || e.key === 'w') { e.preventDefault(); selectGame(selectedGameIdx - 1); }
+          else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (currentGames[selectedGameIdx]) launchGame(currentGames[selectedGameIdx].id); }
+          else if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); showConsolesHome(); }
+          else if (e.key === 'x' || e.key === 'X') { e.preventDefault(); openGuide(); }
+        }
       });
 
-      // Xbox Gamepad Polling for the Shelf (pauses automatically while iframe game is running)
-      let prevPad = { LEFT: true, RIGHT: true, A: true, B: true, X: true, Y: true };
+      // Xbox Gamepad Polling
+      let prevPad = { LEFT: true, RIGHT: true, UP: true, DOWN: true, A: true, B: true, X: true, Y: true };
       let lastRepeat = 0;
 
       function resetPadEdges() {
-        prevPad = { LEFT: true, RIGHT: true, A: true, B: true, X: true, Y: true };
+        prevPad = { LEFT: true, RIGHT: true, UP: true, DOWN: true, A: true, B: true, X: true, Y: true };
       }
 
       function isBtnDown(gp, idx) {
@@ -964,7 +1260,7 @@
         return raw.replace(/\s*\(.*?\)\s*/g, ' ').trim().slice(0, 18) || 'Gamepad';
       }
 
-      function pollShelfGamepad() {
+      function pollHubGamepad() {
         const pads = getValidPads();
         const padPill = document.getElementById('pad-pill');
         const padText = document.getElementById('pad-status');
@@ -983,9 +1279,12 @@
         if (!isPlaying && pads.length > 0) {
           const gp = pads[0];
           const axX = gp.axes[0] || 0;
+          const axY = gp.axes[1] || 0;
           const cur = {
             LEFT: isBtnDown(gp, 14) || axX < -0.35,
             RIGHT: isBtnDown(gp, 15) || axX > 0.35,
+            UP: isBtnDown(gp, 12) || axY < -0.35,
+            DOWN: isBtnDown(gp, 13) || axY > 0.35,
             A: isBtnDown(gp, 0) || isBtnDown(gp, 9),
             B: isBtnDown(gp, 1) || isBtnDown(gp, 8),
             X: isBtnDown(gp, 2),
@@ -995,17 +1294,19 @@
           const now = performance.now();
           if (guideOpen) {
             if (cur.B && !prevPad.B) closeGuide();
-            else if (cur.A && !prevPad.A) launchGame(GAMES[selectedIndex].id);
+            else if (cur.A && !prevPad.A && currentGames[selectedGameIdx]) launchGame(currentGames[selectedGameIdx].id);
+          } else if (currentView === 'consoles') {
+            if (cur.LEFT && (!prevPad.LEFT || now - lastRepeat > 210)) { selectConsole(selectedConsoleIdx - 1); lastRepeat = now; }
+            if (cur.RIGHT && (!prevPad.RIGHT || now - lastRepeat > 210)) { selectConsole(selectedConsoleIdx + 1); lastRepeat = now; }
+            if (cur.A && !prevPad.A) openConsole(CONSOLES[selectedConsoleIdx].id);
+            if (cur.Y && !prevPad.Y) toggleFullscreen();
           } else {
-            if (cur.LEFT && (!prevPad.LEFT || now - lastRepeat > 210)) {
-              updateSelection(selectedIndex - 1);
-              lastRepeat = now;
-            }
-            if (cur.RIGHT && (!prevPad.RIGHT || now - lastRepeat > 210)) {
-              updateSelection(selectedIndex + 1);
-              lastRepeat = now;
-            }
-            if (cur.A && !prevPad.A) launchGame(GAMES[selectedIndex].id);
+            if (cur.LEFT && (!prevPad.LEFT || now - lastRepeat > 200)) { selectGame(selectedGameIdx - 1); lastRepeat = now; }
+            if (cur.RIGHT && (!prevPad.RIGHT || now - lastRepeat > 200)) { selectGame(selectedGameIdx + 1); lastRepeat = now; }
+            if (cur.UP && (!prevPad.UP || now - lastRepeat > 200)) { selectGame(selectedGameIdx - 1); lastRepeat = now; }
+            if (cur.DOWN && (!prevPad.DOWN || now - lastRepeat > 200)) { selectGame(selectedGameIdx + 1); lastRepeat = now; }
+            if (cur.A && !prevPad.A && currentGames[selectedGameIdx]) launchGame(currentGames[selectedGameIdx].id);
+            if (cur.B && !prevPad.B) showConsolesHome();
             if (cur.X && !prevPad.X) openGuide();
             if (cur.Y && !prevPad.Y) toggleFullscreen();
           }
@@ -1013,19 +1314,24 @@
           prevPad = cur;
         }
 
-        requestAnimationFrame(pollShelfGamepad);
+        requestAnimationFrame(pollHubGamepad);
       }
 
       // Initialize
-      updateSelection(0, true);
+      renderConsoles();
+      showConsolesHome(true);
       updateFsLabel();
       refreshSaveBadges();
-      pollShelfGamepad();
+      pollHubGamepad();
 
-      // Support deep linking like ?game=zelda
-      const directGame = new URLSearchParams(window.location.search).get('game');
+      // Deep links: ?console=snes or ?game=zelda
+      const params = new URLSearchParams(window.location.search);
+      const directGame = params.get('game');
+      const directConsole = params.get('console');
       if (directGame && window.XBOX_ARCADE_GAME_MAP[directGame]) {
         launchGame(directGame);
+      } else if (directConsole && window.XBOX_ARCADE_CONSOLE_MAP[directConsole]) {
+        openConsole(directConsole);
       }
     })();
   </script>

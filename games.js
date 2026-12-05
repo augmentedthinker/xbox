@@ -1,13 +1,56 @@
 /**
- * Living Room Xbox Arcade — Game Catalog & Classic Box Art
- * Shared by index.html (Shelf) and play.html (Console Stage)
+ * Living Room Xbox Arcade — Consoles & Game Catalog
+ * Shared by index.html (Console Home -> Game Shelf) and play.html (Console Stage)
  */
 (function () {
   'use strict';
 
+  const CONSOLES = [
+    {
+      id: 'nes',
+      name: 'Nintendo',
+      shortName: 'NES',
+      fullName: 'Nintendo Entertainment System',
+      era: '8-Bit · 1985',
+      tagline: 'Classic 8-bit arcade action, platformers & run-and-gun legends',
+      imageUrl: 'art/console-nes.png',
+      accent: '#ef4444',
+      glow: 'rgba(239, 68, 68, 0.36)',
+      spotlight: 'radial-gradient(circle at 50% 48%, rgba(239, 68, 68, 0.34) 0%, rgba(255, 255, 255, 0.08) 42%, rgba(8, 11, 18, 0) 76%)',
+      bgTint: 'radial-gradient(circle at 28% 26%, rgba(239, 68, 68, 0.24) 0%, rgba(245, 158, 11, 0.07) 42%, rgba(7, 9, 14, 0) 72%)'
+    },
+    {
+      id: 'snes',
+      name: 'Super Nintendo',
+      shortName: 'SNES',
+      fullName: 'Super Nintendo Entertainment System',
+      era: '16-Bit · 1991',
+      tagline: 'Golden-era 16-bit fighters, grand adventures & timeless classics',
+      imageUrl: 'art/console-snes.png',
+      accent: '#8b5cf6',
+      glow: 'rgba(139, 92, 246, 0.38)',
+      spotlight: 'radial-gradient(circle at 50% 48%, rgba(139, 92, 246, 0.36) 0%, rgba(255, 255, 255, 0.1) 42%, rgba(8, 11, 18, 0) 76%)',
+      bgTint: 'radial-gradient(circle at 50% 26%, rgba(139, 92, 246, 0.25) 0%, rgba(99, 102, 241, 0.08) 44%, rgba(7, 9, 14, 0) 72%)'
+    },
+    {
+      id: 'genesis',
+      name: 'Sega Genesis',
+      shortName: 'GENESIS',
+      fullName: 'Sega Genesis · 16-Bit',
+      era: '16-Bit · 1989',
+      tagline: 'Blast-processing speed, arcade beat-em-ups & couch co-op hits',
+      imageUrl: 'art/console-genesis.png',
+      accent: '#3b82f6',
+      glow: 'rgba(59, 130, 246, 0.4)',
+      spotlight: 'radial-gradient(circle at 50% 48%, rgba(59, 130, 246, 0.44) 0%, rgba(147, 197, 253, 0.18) 44%, rgba(8, 11, 18, 0) 76%)',
+      bgTint: 'radial-gradient(circle at 72% 26%, rgba(59, 130, 246, 0.28) 0%, rgba(56, 189, 248, 0.08) 44%, rgba(7, 9, 14, 0) 72%)'
+    }
+  ];
+
   const GAMES = [
     {
       id: 'contra',
+      consoleId: 'nes',
       title: 'Contra',
       shortTitle: 'CONTRA',
       subtitle: '1987 · Konami · Run & Gun Classic',
@@ -45,6 +88,7 @@
     },
     {
       id: 'sf2t',
+      consoleId: 'snes',
       title: 'Street Fighter II Turbo',
       shortTitle: 'SF II TURBO',
       subtitle: '1993 · Capcom · Hyper Fighting',
@@ -81,6 +125,7 @@
     },
     {
       id: 'zelda',
+      consoleId: 'snes',
       title: 'A Link to the Past',
       shortTitle: 'ZELDA: LINK',
       subtitle: '1991 · Nintendo · The Legend of Zelda',
@@ -117,6 +162,7 @@
     },
     {
       id: 'sonic2',
+      consoleId: 'genesis',
       title: 'Sonic the Hedgehog 2',
       shortTitle: 'SONIC 2',
       subtitle: '1992 · Sega · 16-Bit High-Speed Classic',
@@ -165,6 +211,8 @@
     ['M. BISON', [['Psycho Crusher', '← [hold] → + P'], ['Knee Press', '← [hold] → + K'], ['Head Press', '↓ [hold] ↑ + K']]]
   ];
 
+  window.XBOX_ARCADE_CONSOLES = CONSOLES;
+  window.XBOX_ARCADE_CONSOLE_MAP = Object.fromEntries(CONSOLES.map(c => [c.id, c]));
   window.XBOX_ARCADE_GAMES = GAMES;
   window.XBOX_ARCADE_GAME_MAP = Object.fromEntries(GAMES.map(g => [g.id, g]));
   window.SF2_FIGHTERS = SF2_FIGHTERS;
