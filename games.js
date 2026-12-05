@@ -17,7 +17,7 @@
       core: 'nestopia',
       profile: 'nes',
       romUrl: 'roms/Contra.nes',
-      coverUrl: 'art/contra.webp',
+      coverUrl: 'art/contra.jpg',
       ejsOptions: {
         'nestopia_aspect': '4:3',
         'nestopia_region': 'Auto'
@@ -54,7 +54,7 @@
       core: 'snes',
       profile: 'snes-fighter',
       romUrl: 'roms/StreetFighter2Turbo.sfc',
-      coverUrl: 'art/sf2t.webp',
+      coverUrl: 'art/sf2t.jpg',
       ejsOptions: {
         'snes9x_aspect': '4:3',
         'snes9x_region': 'Auto'
@@ -90,7 +90,7 @@
       core: 'snes',
       profile: 'snes-adventure',
       romUrl: 'roms/ZeldaLinkToThePast.sfc',
-      coverUrl: 'art/zelda.webp',
+      coverUrl: 'art/zelda.jpg',
       ejsOptions: {
         'snes9x_aspect': '4:3',
         'snes9x_region': 'Auto'
@@ -126,7 +126,7 @@
       core: 'genesis_plus_gx',
       profile: 'genesis',
       romUrl: 'roms/Sonic2.md',
-      coverUrl: 'art/sonic2.webp',
+      coverUrl: 'art/sonic2.jpg',
       ejsOptions: {
         'genesis_plus_gx_aspect': '4:3',
         'genesis_plus_gx_region': 'Auto'

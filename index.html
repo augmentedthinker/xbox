@@ -720,8 +720,8 @@
     </div>
   </div>
 
-  <script src="games.js"></script>
-  <script src="state-store.js"></script>
+  <script src="games.js?v=3"></script>
+  <script src="state-store.js?v=3"></script>
   <script>
     (function () {
       'use strict';
@@ -760,17 +760,19 @@
       }
 
       // Render 4 Hero Game Cards with authentic classic box art
-      gridEl.innerHTML = GAMES.map((g, idx) => `
+      gridEl.innerHTML = GAMES.map((g, idx) => {
+        const cover = g.coverUrl || `art/${g.id}.jpg`;
+        return `
         <button class="game-card" data-idx="${idx}" data-id="${g.id}" type="button"
           style="--card-accent: ${g.accent}; --card-glow: ${g.glow};">
-          <img class="card-art-bg" src="${g.coverUrl}" alt="" aria-hidden="true">
+          <img class="card-art-bg" src="${cover}" alt="" aria-hidden="true">
           <div class="card-scrim"></div>
           <div class="card-top">
             <span class="console-tag">${g.console}</span>
             <span class="save-badge" data-save-for="${g.id}">SAVED</span>
           </div>
           <div class="card-cover-stage">
-            <img class="card-cover-img" src="${g.coverUrl}" alt="${g.title} classic box art">
+            <img class="card-cover-img" src="${cover}" alt="${g.title} classic box art">
           </div>
           <div class="card-bottom">
             <div class="card-title">${g.title}</div>
@@ -785,7 +787,8 @@
           </div>
           <div class="card-accent-bar"></div>
         </button>
-      `).join('');
+      `;
+      }).join('');
 
       const cards = Array.from(gridEl.querySelectorAll('.game-card'));
 
