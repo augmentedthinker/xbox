@@ -1,5 +1,5 @@
 /**
- * Living Room Xbox Arcade — Consoles & 16-Game Classic Catalog
+ * Living Room Xbox Arcade — Consoles & Game Catalog
  * Shared by index.html (Console Home -> Game Shelf) and play.html (Console Stage)
  */
 (function () {
@@ -65,13 +65,21 @@
       fullName: 'Classic MS-DOS PC · Sierra & Golden Era',
       era: 'MS-DOS · 1984–95',
       tagline: 'King’s Quest, Quest for Glory & point-and-click DOS adventures',
-      emptyNote: 'Ready for MS-DOS / Sierra VGA classics (King’s Quest V & VI, Quest for Glory I VGA, Space Quest IV) via DOSBox WASM with Xbox Left-Stick Mouse + virtual keyboard.',
       imageUrl: 'art/console-pc.png',
       accent: '#f59e0b',
       glow: 'rgba(245, 158, 11, 0.38)',
       spotlight: 'radial-gradient(circle at 50% 48%, rgba(245, 158, 11, 0.34) 0%, rgba(254, 243, 199, 0.12) 44%, rgba(8, 11, 18, 0) 76%)',
       bgTint: 'radial-gradient(circle at 78% 26%, rgba(245, 158, 11, 0.24) 0%, rgba(217, 119, 6, 0.09) 44%, rgba(7, 9, 14, 0) 72%)'
     }
+  ];
+
+  const DOS_CONTROLS = [
+    ['Move Mouse', 'Left Stick or D-Pad'],
+    ['Left / Right Click', 'A / B'],
+    ['Escape', 'X'],
+    ['On-Screen Keyboard', 'Y'],
+    ['Pause Menu', 'Back + Start or L3 + R3'],
+    ['Keep Your Progress', 'Save inside the game, then choose Save and Return in the Pause Menu']
   ];
 
   const GAMES = [
@@ -679,6 +687,48 @@
         ['Genesis C (Sail / Thrust)', 'B'],
         ['Status & Captain’s Log', 'Start / Menu']
       ]
+    },
+
+    // ==================== CLASSIC PC — 2 SIERRA ADVENTURES ====================
+    {
+      id: 'kq6',
+      consoleId: 'dos',
+      title: 'King’s Quest VI',
+      shortTitle: 'KING’S QUEST VI',
+      subtitle: '1992 · Sierra · Heir Today, Gone Tomorrow',
+      console: 'MS-DOS',
+      year: '1992',
+      players: '1P Point-and-Click',
+      coverUrl: 'art/console-pc.png',
+      accent: '#f5be68',
+      glow: 'rgba(245, 190, 104, 0.38)',
+      bgTint: 'radial-gradient(circle at 70% 24%, #4a2f20 0%, #090c15 72%)',
+      legend: [['Left Stick', 'Mouse'], ['A / B', 'Click'], ['Y', 'Keyboard']],
+      controlsDetail: DOS_CONTROLS,
+      dos: {
+        executables: ['SIERRA.EXE', 'SIERRA.COM', 'SCIDHUV.EXE', 'SCIDHUV.COM', 'GAME.EXE'],
+        sourceUrl: 'https://www.gog.com/en/game/kings_quest_4_5_6'
+      }
+    },
+    {
+      id: 'qfg1vga',
+      consoleId: 'dos',
+      title: 'Quest for Glory I VGA',
+      shortTitle: 'QUEST FOR GLORY I',
+      subtitle: '1992 · Sierra · So You Want to Be a Hero',
+      console: 'MS-DOS',
+      year: '1992',
+      players: '1P Adventure RPG',
+      coverUrl: 'art/console-pc.png',
+      accent: '#a8dc8e',
+      glow: 'rgba(168, 220, 142, 0.38)',
+      bgTint: 'radial-gradient(circle at 70% 24%, #243d31 0%, #090c15 72%)',
+      legend: [['Left Stick', 'Mouse'], ['A / B', 'Click'], ['Y', 'Keyboard']],
+      controlsDetail: DOS_CONTROLS,
+      dos: {
+        executables: ['SCIDHUV.EXE', 'SCIDHUV.COM', 'SIERRA.EXE', 'SIERRA.COM'],
+        sourceUrl: 'https://www.gog.com/en/game/quest_for_glory'
+      }
     }
   ];
 

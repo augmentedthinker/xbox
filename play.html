@@ -471,7 +471,7 @@
     </div>
   </div>
 
-  <script src="games.js?v=7"></script>
+  <script src="games.js?v=8"></script>
   <script src="state-store.js?v=7"></script>
   <script src="xbox-controller.js?v=7"></script>
   <script>
@@ -481,6 +481,10 @@
       const params = new URLSearchParams(window.location.search);
       const requestedId = params.get('game') || 'contra';
       const game = window.XBOX_ARCADE_GAME_MAP[requestedId] || window.XBOX_ARCADE_GAMES[0];
+      if (game.dos) {
+        window.location.replace(`dos.html?game=${encodeURIComponent(game.id)}`);
+        return;
+      }
       const isEmbedded = window.parent && window.parent !== window;
 
       // Apply per-game theme accent

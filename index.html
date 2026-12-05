@@ -917,7 +917,7 @@
     </div>
   </div>
 
-  <script src="games.js?v=7"></script>
+  <script src="games.js?v=8"></script>
   <script src="state-store.js?v=7"></script>
   <script>
     (function () {
@@ -1026,7 +1026,7 @@
         document.getElementById('btn-primary-label').textContent = `Open ${c.shortName}`;
         document.getElementById('dock-title').textContent = c.fullName;
         document.getElementById('dock-sub').textContent = count > 0
-          ? `${c.era} · ${count} ${count === 1 ? 'Classic Ready' : 'Classics Ready'}`
+          ? `${c.era} · ${count} ${count === 1 ? 'Game' : 'Games'}`
           : `${c.era} · Shelf Ready for Games`;
         document.getElementById('dock-legend').innerHTML = `
           <span class="legend-item"><span class="legend-key">◀ ▶</span><span>Choose Console</span></span>
@@ -1083,7 +1083,7 @@
                 </div>
                 <div class="card-cta">
                   <span class="kbd-chip btn-a">A</span>
-                  <span>Launch</span>
+                  <span>${g.dos ? 'Open' : 'Launch'}</span>
                 </div>
               </div>
               <div class="card-accent-bar"></div>
@@ -1120,7 +1120,7 @@
         const saveInfo = saveMetaMap[g.id]
           ? ` · Saved ${window.ArcadeStateStore.formatRelativeTime(saveMetaMap[g.id].savedAt)}`
           : '';
-        document.getElementById('btn-primary-label').textContent = 'Play Now';
+        document.getElementById('btn-primary-label').textContent = g.dos ? 'Open Game' : 'Play Now';
         document.getElementById('dock-title').textContent = g.title;
         document.getElementById('dock-sub').textContent = `${g.subtitle} · ${g.players}${saveInfo}`;
         document.getElementById('dock-legend').innerHTML = g.legend.map(([key, label]) => `
@@ -1269,7 +1269,8 @@
         guideModal.classList.remove('open');
         isPlaying = true;
         shellEl.classList.add('playing');
-        stageFrame.src = `play.html?game=${encodeURIComponent(g.id)}`;
+        const player = g.dos ? 'dos.html' : 'play.html';
+        stageFrame.src = `${player}?game=${encodeURIComponent(g.id)}`;
         setTimeout(() => {
           try { stageFrame.focus(); } catch (_) {}
         }, 120);
