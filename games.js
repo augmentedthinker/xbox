@@ -30,7 +30,21 @@
       accent: '#8b5cf6',
       glow: 'rgba(139, 92, 246, 0.38)',
       spotlight: 'radial-gradient(circle at 50% 48%, rgba(139, 92, 246, 0.36) 0%, rgba(255, 255, 255, 0.1) 42%, rgba(8, 11, 18, 0) 76%)',
-      bgTint: 'radial-gradient(circle at 50% 26%, rgba(139, 92, 246, 0.25) 0%, rgba(99, 102, 241, 0.08) 44%, rgba(7, 9, 14, 0) 72%)'
+      bgTint: 'radial-gradient(circle at 38% 26%, rgba(139, 92, 246, 0.25) 0%, rgba(99, 102, 241, 0.08) 44%, rgba(7, 9, 14, 0) 72%)'
+    },
+    {
+      id: 'sms',
+      name: 'Sega Master System',
+      shortName: 'MASTER SYS',
+      fullName: 'Sega Master System · Power Base',
+      era: '8-Bit · 1986',
+      tagline: 'Sega’s original 8-bit powerhouse — Alex Kidd, Phantasy Star & Shinobi',
+      emptyNote: 'Core ready (Genesis Plus GX). Drop .sms cartridges into roms/ to fill this shelf — Alex Kidd in Miracle World, Phantasy Star, Wonder Boy III, Shinobi & more.',
+      imageUrl: 'art/console-sms.png',
+      accent: '#e11d48',
+      glow: 'rgba(225, 29, 72, 0.38)',
+      spotlight: 'radial-gradient(circle at 50% 48%, rgba(225, 29, 72, 0.38) 0%, rgba(255, 255, 255, 0.12) 44%, rgba(8, 11, 18, 0) 76%)',
+      bgTint: 'radial-gradient(circle at 50% 26%, rgba(225, 29, 72, 0.25) 0%, rgba(190, 18, 60, 0.09) 44%, rgba(7, 9, 14, 0) 72%)'
     },
     {
       id: 'genesis',
@@ -43,7 +57,21 @@
       accent: '#3b82f6',
       glow: 'rgba(59, 130, 246, 0.4)',
       spotlight: 'radial-gradient(circle at 50% 48%, rgba(59, 130, 246, 0.44) 0%, rgba(147, 197, 253, 0.18) 44%, rgba(8, 11, 18, 0) 76%)',
-      bgTint: 'radial-gradient(circle at 72% 26%, rgba(59, 130, 246, 0.28) 0%, rgba(56, 189, 248, 0.08) 44%, rgba(7, 9, 14, 0) 72%)'
+      bgTint: 'radial-gradient(circle at 64% 26%, rgba(59, 130, 246, 0.28) 0%, rgba(56, 189, 248, 0.08) 44%, rgba(7, 9, 14, 0) 72%)'
+    },
+    {
+      id: 'dos',
+      name: 'Classic PC',
+      shortName: 'DOS PC',
+      fullName: 'Classic MS-DOS PC · Sierra & Golden Era',
+      era: 'MS-DOS · 1984–95',
+      tagline: 'King’s Quest, Quest for Glory & point-and-click DOS adventures',
+      emptyNote: 'Ready for MS-DOS / Sierra VGA classics (King’s Quest V & VI, Quest for Glory I VGA, Space Quest IV) via DOSBox WASM with Xbox Left-Stick Mouse + virtual keyboard.',
+      imageUrl: 'art/console-pc.png',
+      accent: '#f59e0b',
+      glow: 'rgba(245, 158, 11, 0.38)',
+      spotlight: 'radial-gradient(circle at 50% 48%, rgba(245, 158, 11, 0.34) 0%, rgba(254, 243, 199, 0.12) 44%, rgba(8, 11, 18, 0) 76%)',
+      bgTint: 'radial-gradient(circle at 78% 26%, rgba(245, 158, 11, 0.24) 0%, rgba(217, 119, 6, 0.09) 44%, rgba(7, 9, 14, 0) 72%)'
     }
   ];
 
