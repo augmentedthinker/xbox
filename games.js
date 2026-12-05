@@ -1,5 +1,5 @@
 /**
- * Living Room Xbox Arcade — Consoles & Game Catalog
+ * Living Room Xbox Arcade — Consoles & 16-Game Classic Catalog
  * Shared by index.html (Console Home -> Game Shelf) and play.html (Console Stage)
  */
 (function () {
@@ -25,7 +25,7 @@
       shortName: 'SNES',
       fullName: 'Super Nintendo Entertainment System',
       era: '16-Bit · 1991',
-      tagline: 'Golden-era 16-bit fighters, grand adventures & timeless classics',
+      tagline: 'Golden-era 16-bit fighters, grand adventures & couch co-op classics',
       imageUrl: 'art/console-snes.png',
       accent: '#8b5cf6',
       glow: 'rgba(139, 92, 246, 0.38)',
@@ -38,7 +38,7 @@
       shortName: 'GENESIS',
       fullName: 'Sega Genesis · 16-Bit',
       era: '16-Bit · 1989',
-      tagline: 'Blast-processing speed, arcade beat-em-ups & couch co-op hits',
+      tagline: 'Blast-processing speed, swashbuckling strategy & 16-bit classics',
       imageUrl: 'art/console-genesis.png',
       accent: '#3b82f6',
       glow: 'rgba(59, 130, 246, 0.4)',
@@ -48,6 +48,7 @@
   ];
 
   const GAMES = [
+    // ==================== NINTENDO (NES) — 10 CLASSICS ====================
     {
       id: 'contra',
       consoleId: 'nes',
@@ -61,21 +62,12 @@
       profile: 'nes',
       romUrl: 'roms/Contra.nes',
       coverUrl: 'art/contra.jpg',
-      ejsOptions: {
-        'nestopia_aspect': '4:3',
-        'nestopia_region': 'Auto'
-      },
+      ejsOptions: { 'nestopia_aspect': '4:3', 'nestopia_region': 'Auto' },
       accent: '#ef4444',
       accent2: '#f59e0b',
       glow: 'rgba(239, 68, 68, 0.36)',
       bgTint: 'radial-gradient(circle at 26% 24%, rgba(239, 68, 68, 0.24) 0%, rgba(245, 158, 11, 0.08) 38%, rgba(7, 9, 14, 0) 70%)',
-      legend: [
-        ['A', 'Jump'],
-        ['X / B', 'Fire'],
-        ['Y', 'Turbo Fire'],
-        ['BACK', 'Select'],
-        ['START', 'Start']
-      ],
+      legend: [['A', 'Jump'], ['X / B', 'Fire'], ['Y', 'Turbo Fire'], ['BACK', 'Select'], ['START', 'Start']],
       controlsDetail: [
         ['Move & 8-Way Aim', 'D-Pad or Left Stick'],
         ['Jump', 'A'],
@@ -83,9 +75,254 @@
         ['Turbo Rapid Fire', 'Hold Y'],
         ['Select (1P / 2P)', 'Back / View'],
         ['Start / Pause', 'Start / Menu'],
-        ['30 Lives Code', 'Title Screen: ↑ ↑ ↓ ↓ ← → ← → X A Start']
+        ['30 Lives Code', 'Title: ↑ ↑ ↓ ↓ ← → ← → X A Start']
       ]
     },
+    {
+      id: 'smb3',
+      consoleId: 'nes',
+      title: 'Super Mario Bros. 3',
+      shortTitle: 'MARIO 3',
+      subtitle: '1990 · Nintendo · All-Time Platformer',
+      console: 'NES',
+      year: '1990',
+      players: '1–2P Alternating',
+      core: 'nestopia',
+      profile: 'nes',
+      romUrl: 'roms/SuperMarioBros3.nes',
+      coverUrl: 'art/smb3.jpg',
+      ejsOptions: { 'nestopia_aspect': '4:3', 'nestopia_region': 'Auto' },
+      accent: '#facc15',
+      accent2: '#ef4444',
+      glow: 'rgba(250, 204, 21, 0.36)',
+      bgTint: 'radial-gradient(circle at 32% 24%, rgba(250, 204, 21, 0.22) 0%, rgba(239, 68, 68, 0.1) 42%, rgba(7, 9, 14, 0) 72%)',
+      legend: [['A', 'Jump / Fly'], ['X / B', 'Run · Fireball'], ['START', 'Pause / Items'], ['BACK', 'Map Menu']],
+      controlsDetail: [
+        ['Move / Duck / Pipes', 'D-Pad or Left Stick'],
+        ['Jump / Tail Glide', 'A (tap A with P-Meter to fly)'],
+        ['Sprint / Hold Shell / Fireball', 'Hold X or B'],
+        ['World Map Inventory', 'X or B on map'],
+        ['Start / Pause', 'Start / Menu']
+      ]
+    },
+    {
+      id: 'zelda1',
+      consoleId: 'nes',
+      title: 'The Legend of Zelda',
+      shortTitle: 'ZELDA NES',
+      subtitle: '1987 · Nintendo · Action Adventure',
+      console: 'NES',
+      year: '1987',
+      players: '1P Adventure',
+      core: 'nestopia',
+      profile: 'nes',
+      romUrl: 'roms/LegendOfZelda.nes',
+      coverUrl: 'art/zelda1.jpg',
+      ejsOptions: { 'nestopia_aspect': '4:3', 'nestopia_region': 'Auto' },
+      accent: '#eab308',
+      accent2: '#f59e0b',
+      glow: 'rgba(234, 179, 8, 0.38)',
+      bgTint: 'radial-gradient(circle at 40% 24%, rgba(234, 179, 8, 0.24) 0%, rgba(180, 83, 9, 0.1) 42%, rgba(7, 9, 14, 0) 72%)',
+      legend: [['A', 'Sword'], ['X / B', 'Sub-Weapon'], ['START', 'Inventory'], ['BACK+START', 'Save State']],
+      controlsDetail: [
+        ['Explore Hyrule', 'D-Pad or Left Stick'],
+        ['Sword Attack', 'A'],
+        ['Use Equipped Item (Bombs/Bow/Candle)', 'X or B'],
+        ['Inventory & Map', 'Start / Menu'],
+        ['Quick Save Anywhere', 'Hold Back + Start -> Save State']
+      ]
+    },
+    {
+      id: 'megaman2',
+      consoleId: 'nes',
+      title: 'Mega Man 2',
+      shortTitle: 'MEGA MAN 2',
+      subtitle: '1989 · Capcom · Action Platformer',
+      console: 'NES',
+      year: '1989',
+      players: '1P Action',
+      core: 'nestopia',
+      profile: 'nes',
+      romUrl: 'roms/MegaMan2.nes',
+      coverUrl: 'art/megaman2.jpg',
+      ejsOptions: { 'nestopia_aspect': '4:3', 'nestopia_region': 'Auto' },
+      accent: '#38bdf8',
+      accent2: '#facc15',
+      glow: 'rgba(56, 189, 248, 0.38)',
+      bgTint: 'radial-gradient(circle at 46% 24%, rgba(56, 189, 248, 0.24) 0%, rgba(37, 99, 235, 0.12) 42%, rgba(7, 9, 14, 0) 72%)',
+      legend: [['A', 'Jump'], ['X / B', 'Mega Buster'], ['Y', 'Turbo Shot'], ['START', 'Weapons']],
+      controlsDetail: [
+        ['Run & Climb Ladders', 'D-Pad or Left Stick'],
+        ['Jump', 'A'],
+        ['Fire Mega Buster / Weapon', 'X or B'],
+        ['Turbo Rapid Buster', 'Hold Y'],
+        ['Weapon Select & E-Tanks', 'Start / Menu']
+      ]
+    },
+    {
+      id: 'castlevania',
+      consoleId: 'nes',
+      title: 'Castlevania',
+      shortTitle: 'CASTLEVANIA',
+      subtitle: '1987 · Konami · Gothic Action',
+      console: 'NES',
+      year: '1987',
+      players: '1P Action',
+      core: 'nestopia',
+      profile: 'nes',
+      romUrl: 'roms/Castlevania.nes',
+      coverUrl: 'art/castlevania.jpg',
+      ejsOptions: { 'nestopia_aspect': '4:3', 'nestopia_region': 'Auto' },
+      accent: '#dc2626',
+      accent2: '#f59e0b',
+      glow: 'rgba(220, 38, 38, 0.36)',
+      bgTint: 'radial-gradient(circle at 52% 24%, rgba(220, 38, 38, 0.24) 0%, rgba(124, 45, 18, 0.12) 42%, rgba(7, 9, 14, 0) 72%)',
+      legend: [['A', 'Jump'], ['X / B', 'Whip'], ['↑ + X', 'Sub-Weapon'], ['START', 'Pause']],
+      controlsDetail: [
+        ['Move & Stairs', 'D-Pad or Left Stick'],
+        ['Jump', 'A'],
+        ['Crack Whip', 'X or B'],
+        ['Use Sub-Weapon (Axe/Holy Water/Cross)', 'Hold ↑ + X (or B)'],
+        ['Start / Pause', 'Start / Menu']
+      ]
+    },
+    {
+      id: 'metroid',
+      consoleId: 'nes',
+      title: 'Metroid',
+      shortTitle: 'METROID',
+      subtitle: '1987 · Nintendo · Sci-Fi Exploration',
+      console: 'NES',
+      year: '1987',
+      players: '1P Exploration',
+      core: 'nestopia',
+      profile: 'nes',
+      romUrl: 'roms/Metroid.nes',
+      coverUrl: 'art/metroid.jpg',
+      ejsOptions: { 'nestopia_aspect': '4:3', 'nestopia_region': 'Auto' },
+      accent: '#f97316',
+      accent2: '#22d3ee',
+      glow: 'rgba(249, 115, 22, 0.36)',
+      bgTint: 'radial-gradient(circle at 30% 30%, rgba(249, 115, 22, 0.22) 0%, rgba(34, 211, 238, 0.1) 44%, rgba(7, 9, 14, 0) 72%)',
+      legend: [['A', 'Jump'], ['X / B', 'Beam / Bomb'], ['BACK', 'Toggle Missiles'], ['↓', 'Morph Ball']],
+      controlsDetail: [
+        ['Move / Aim Up / Morph Ball (↓)', 'D-Pad or Left Stick'],
+        ['Jump / Somersault', 'A'],
+        ['Fire Beam / Drop Bomb', 'X or B'],
+        ['Turbo Fire', 'Hold Y'],
+        ['Switch Beam ↔ Missiles', 'Back / View']
+      ]
+    },
+    {
+      id: 'battletoads',
+      consoleId: 'nes',
+      title: 'Battletoads',
+      shortTitle: 'BATTLETOADS',
+      subtitle: '1991 · Rare · Legendary Beat-’Em-Up',
+      console: 'NES',
+      year: '1991',
+      players: '1–2P Co-op',
+      core: 'nestopia',
+      profile: 'nes',
+      romUrl: 'roms/Battletoads.nes',
+      coverUrl: 'art/battletoads.jpg',
+      ejsOptions: { 'nestopia_aspect': '4:3', 'nestopia_region': 'Auto' },
+      accent: '#22c55e',
+      accent2: '#facc15',
+      glow: 'rgba(34, 197, 94, 0.36)',
+      bgTint: 'radial-gradient(circle at 44% 28%, rgba(34, 197, 94, 0.24) 0%, rgba(250, 204, 21, 0.1) 42%, rgba(7, 9, 14, 0) 72%)',
+      legend: [['A', 'Jump'], ['X / B', 'Smash Attack'], ['→ → + X', 'Headbutt'], ['START', 'Pause']],
+      controlsDetail: [
+        ['Move / Double-Tap to Dash', 'D-Pad or Left Stick'],
+        ['Jump', 'A'],
+        ['Combo Smash / Grab', 'X or B'],
+        ['Turbo Punch', 'Hold Y'],
+        ['2-Player Co-op', 'Connect 2nd Xbox controller anytime']
+      ]
+    },
+    {
+      id: 'bionic',
+      consoleId: 'nes',
+      title: 'Bionic Commando',
+      shortTitle: 'BIONIC CMD',
+      subtitle: '1988 · Capcom · Grapple-Hook Action',
+      console: 'NES',
+      year: '1988',
+      players: '1P Action',
+      core: 'nestopia',
+      profile: 'nes',
+      romUrl: 'roms/BionicCommando.nes',
+      coverUrl: 'art/bionic.jpg',
+      ejsOptions: { 'nestopia_aspect': '4:3', 'nestopia_region': 'Auto' },
+      accent: '#10b981',
+      accent2: '#f97316',
+      glow: 'rgba(16, 185, 129, 0.36)',
+      bgTint: 'radial-gradient(circle at 52% 28%, rgba(16, 185, 129, 0.24) 0%, rgba(249, 115, 22, 0.1) 42%, rgba(7, 9, 14, 0) 72%)',
+      legend: [['A', 'Bionic Arm'], ['X / B', 'Fire Gun'], ['↑ + A', 'Grapple Up'], ['START', 'Gear']],
+      controlsDetail: [
+        ['Move & Swing Momentum', 'D-Pad or Left Stick'],
+        ['Extend Bionic Grapple Arm', 'A (hold ↑/↗ to grapple ledges)'],
+        ['Fire Rifle', 'X or B'],
+        ['Turbo Fire', 'Hold Y'],
+        ['Weapons & Communicator', 'Start / Menu']
+      ]
+    },
+    {
+      id: 'zelda2',
+      consoleId: 'nes',
+      title: 'Zelda II: Adventure of Link',
+      shortTitle: 'ZELDA II',
+      subtitle: '1988 · Nintendo · Side-Scroll Action RPG',
+      console: 'NES',
+      year: '1988',
+      players: '1P Action RPG',
+      core: 'nestopia',
+      profile: 'nes',
+      romUrl: 'roms/Zelda2AdventureOfLink.nes',
+      coverUrl: 'art/zelda2.jpg',
+      ejsOptions: { 'nestopia_aspect': '4:3', 'nestopia_region': 'Auto' },
+      accent: '#d97706',
+      accent2: '#facc15',
+      glow: 'rgba(217, 119, 6, 0.38)',
+      bgTint: 'radial-gradient(circle at 60% 26%, rgba(217, 119, 6, 0.24) 0%, rgba(250, 204, 21, 0.1) 42%, rgba(7, 9, 14, 0) 72%)',
+      legend: [['A', 'Jump'], ['X / B', 'Sword Thrust'], ['BACK', 'Cast Spell'], ['START', 'Spell Menu']],
+      controlsDetail: [
+        ['Move / Duck Shield (↓)', 'D-Pad or Left Stick'],
+        ['Jump', 'A'],
+        ['Sword Slash (High / Low)', 'X or B'],
+        ['Cast Selected Magic Spell', 'Back / View'],
+        ['Select Spell / Stats', 'Start / Menu']
+      ]
+    },
+    {
+      id: 'pirates',
+      consoleId: 'nes',
+      title: 'Sid Meier’s Pirates!',
+      shortTitle: 'PIRATES! NES',
+      subtitle: '1991 · Ultra / MicroProse · High-Seas Classic',
+      console: 'NES',
+      year: '1991',
+      players: '1P Strategy',
+      core: 'nestopia',
+      profile: 'nes',
+      romUrl: 'roms/Pirates.nes',
+      coverUrl: 'art/pirates.jpg',
+      ejsOptions: { 'nestopia_aspect': '4:3', 'nestopia_region': 'Auto' },
+      accent: '#0ea5e9',
+      accent2: '#f59e0b',
+      glow: 'rgba(14, 165, 233, 0.36)',
+      bgTint: 'radial-gradient(circle at 66% 26%, rgba(14, 165, 233, 0.24) 0%, rgba(245, 158, 11, 0.1) 42%, rgba(7, 9, 14, 0) 72%)',
+      legend: [['A', 'Confirm / Fire'], ['X / B', 'Cancel / Thrust'], ['START', 'Ship Menu'], ['BACK+START', 'Save State']],
+      controlsDetail: [
+        ['Sail Ship / Duel / Menus', 'D-Pad or Left Stick'],
+        ['Confirm / Fire Cannons / Slash', 'A'],
+        ['Cancel / Thrust / Raise Sails', 'X or B'],
+        ['Status & Ship Menu', 'Start / Menu'],
+        ['Quick Save Voyage', 'Hold Back + Start -> Save State']
+      ]
+    },
+
+    // ==================== SUPER NINTENDO (SNES) — 4 CLASSICS ====================
     {
       id: 'sf2t',
       consoleId: 'snes',
@@ -99,20 +336,12 @@
       profile: 'snes-fighter',
       romUrl: 'roms/StreetFighter2Turbo.sfc',
       coverUrl: 'art/sf2t.jpg',
-      ejsOptions: {
-        'snes9x_aspect': '4:3',
-        'snes9x_region': 'Auto'
-      },
+      ejsOptions: { 'snes9x_aspect': '4:3', 'snes9x_region': 'Auto' },
       accent: '#f59e0b',
       accent2: '#dc2626',
       glow: 'rgba(245, 158, 11, 0.36)',
-      bgTint: 'radial-gradient(circle at 42% 24%, rgba(245, 158, 11, 0.24) 0%, rgba(220, 38, 38, 0.12) 42%, rgba(7, 9, 14, 0) 72%)',
-      legend: [
-        ['X · Y · RB', 'Punches'],
-        ['A · B · RT', 'Kicks'],
-        ['START', 'Pause'],
-        ['BACK+START', 'Moves & Menu']
-      ],
+      bgTint: 'radial-gradient(circle at 36% 24%, rgba(245, 158, 11, 0.24) 0%, rgba(220, 38, 38, 0.12) 42%, rgba(7, 9, 14, 0) 72%)',
+      legend: [['X · Y · RB', 'Punches'], ['A · B · RT', 'Kicks'], ['START', 'Pause'], ['BACK+START', 'Moves & Menu']],
       controlsDetail: [
         ['Move / Block / Special', 'D-Pad or Left Stick'],
         ['Light / Med / Heavy Punch', 'X · Y · RB (or LB)'],
@@ -136,30 +365,78 @@
       profile: 'snes-adventure',
       romUrl: 'roms/ZeldaLinkToThePast.sfc',
       coverUrl: 'art/zelda.jpg',
-      ejsOptions: {
-        'snes9x_aspect': '4:3',
-        'snes9x_region': 'Auto'
-      },
+      ejsOptions: { 'snes9x_aspect': '4:3', 'snes9x_region': 'Auto' },
       accent: '#eab308',
       accent2: '#10b981',
       glow: 'rgba(234, 179, 8, 0.36)',
-      bgTint: 'radial-gradient(circle at 60% 24%, rgba(234, 179, 8, 0.22) 0%, rgba(16, 185, 129, 0.12) 42%, rgba(7, 9, 14, 0) 72%)',
-      legend: [
-        ['X', 'Sword'],
-        ['A', 'Dash / Lift'],
-        ['B', 'Interact'],
-        ['Y', 'Item / Map'],
-        ['START', 'Inventory']
-      ],
+      bgTint: 'radial-gradient(circle at 50% 24%, rgba(234, 179, 8, 0.22) 0%, rgba(16, 185, 129, 0.12) 42%, rgba(7, 9, 14, 0) 72%)',
+      legend: [['X', 'Sword'], ['A', 'Dash / Lift'], ['B', 'Interact'], ['Y', 'Item / Map'], ['START', 'Inventory']],
       controlsDetail: [
         ['Move Link', 'D-Pad or Left Stick'],
         ['Sword Slash / Hold Spin', 'X (SNES Y)'],
         ['Action / Lift / Talk / Dash', 'A (SNES B) & B (SNES A)'],
         ['Use Equipped Item / Map', 'Y (SNES X)'],
         ['Inventory Screen', 'Start / Menu'],
-        ['Save & Quit Menu', 'Back / View (or use Quick Menu Save State anytime!)']
+        ['Save & Quit Menu', 'Back / View (or Quick Menu Save State anytime!)']
       ]
     },
+    {
+      id: 'smw',
+      consoleId: 'snes',
+      title: 'Super Mario World',
+      shortTitle: 'MARIO WORLD',
+      subtitle: '1991 · Nintendo · 16-Bit Platforming Peak',
+      console: 'SNES',
+      year: '1991',
+      players: '1–2P Alternating',
+      core: 'snes',
+      profile: 'snes-adventure',
+      romUrl: 'roms/SuperMarioWorld.sfc',
+      coverUrl: 'art/smw.jpg',
+      ejsOptions: { 'snes9x_aspect': '4:3', 'snes9x_region': 'Auto' },
+      accent: '#ef4444',
+      accent2: '#22c55e',
+      glow: 'rgba(239, 68, 68, 0.36)',
+      bgTint: 'radial-gradient(circle at 58% 24%, rgba(239, 68, 68, 0.22) 0%, rgba(34, 197, 94, 0.12) 42%, rgba(7, 9, 14, 0) 72%)',
+      legend: [['A', 'Jump'], ['B', 'Spin Jump'], ['X / Y', 'Run · Yoshi Tongue'], ['BACK', 'Drop Item']],
+      controlsDetail: [
+        ['Move / Duck / Pipes', 'D-Pad or Left Stick'],
+        ['Standard Jump', 'A (SNES B)'],
+        ['Spin Jump / Dismount Yoshi', 'B (SNES A)'],
+        ['Sprint / Carry Shell / Cape Spin / Yoshi Tongue', 'X or Y (SNES Y / X)'],
+        ['Camera Pan Left / Right', 'LB / RB'],
+        ['Drop Reserve Item', 'Back / View']
+      ]
+    },
+    {
+      id: 'tmnt4',
+      consoleId: 'snes',
+      title: 'TMNT IV: Turtles in Time',
+      shortTitle: 'TMNT IV',
+      subtitle: '1992 · Konami · Arcade Couch Co-op',
+      console: 'SNES',
+      year: '1992',
+      players: '1–2P Co-op',
+      core: 'snes',
+      profile: 'snes-adventure',
+      romUrl: 'roms/TurtlesInTime.sfc',
+      coverUrl: 'art/tmnt4.jpg',
+      ejsOptions: { 'snes9x_aspect': '4:3', 'snes9x_region': 'Auto' },
+      accent: '#22c55e',
+      accent2: '#a855f7',
+      glow: 'rgba(34, 197, 94, 0.38)',
+      bgTint: 'radial-gradient(circle at 68% 24%, rgba(34, 197, 94, 0.24) 0%, rgba(168, 85, 247, 0.12) 42%, rgba(7, 9, 14, 0) 72%)',
+      legend: [['X', 'Attack'], ['A', 'Jump'], ['B / Y', 'Special'], ['START', 'Pause']],
+      controlsDetail: [
+        ['Move / Double-Tap to Dash', 'D-Pad or Left Stick'],
+        ['Weapon Combo / Throw Foot Clan', 'X (SNES Y)'],
+        ['Jump / Jump Kick', 'A (SNES B)'],
+        ['Special Attack', 'B (SNES A) or A + X'],
+        ['2-Player Couch Co-op', 'Connect a 2nd Xbox controller anytime']
+      ]
+    },
+
+    // ==================== SEGA GENESIS — 2 CLASSICS ====================
     {
       id: 'sonic2',
       consoleId: 'genesis',
@@ -173,26 +450,45 @@
       profile: 'genesis',
       romUrl: 'roms/Sonic2.md',
       coverUrl: 'art/sonic2.jpg',
-      ejsOptions: {
-        'genesis_plus_gx_aspect': '4:3',
-        'genesis_plus_gx_region': 'Auto'
-      },
+      ejsOptions: { 'genesis_plus_gx_aspect': '4:3', 'genesis_plus_gx_region': 'Auto' },
       accent: '#3b82f6',
       accent2: '#facc15',
       glow: 'rgba(59, 130, 246, 0.38)',
-      bgTint: 'radial-gradient(circle at 76% 24%, rgba(59, 130, 246, 0.28) 0%, rgba(250, 204, 21, 0.1) 42%, rgba(7, 9, 14, 0) 72%)',
-      legend: [
-        ['A / B / X', 'Jump · Spin Dash'],
-        ['↓ + A', 'Spin Dash'],
-        ['START', 'Start / Pause'],
-        ['2P', 'Tails Co-op']
-      ],
+      bgTint: 'radial-gradient(circle at 46% 24%, rgba(59, 130, 246, 0.28) 0%, rgba(250, 204, 21, 0.1) 42%, rgba(7, 9, 14, 0) 72%)',
+      legend: [['A / B / X', 'Jump · Spin Dash'], ['↓ + A', 'Spin Dash'], ['START', 'Start / Pause'], ['2P', 'Tails Co-op']],
       controlsDetail: [
         ['Run & Duck', 'D-Pad or Left Stick'],
         ['Jump / Spin Attack', 'A, B, or X (Genesis A / B / C)'],
         ['Spin Dash', 'Hold ↓ then tap A repeatedly, release ↓'],
         ['Start / Pause', 'Start / Menu'],
         ['2-Player Co-op / VS', 'Player 2 controls Tails automatically']
+      ]
+    },
+    {
+      id: 'piratesgold',
+      consoleId: 'genesis',
+      title: 'Pirates! Gold',
+      shortTitle: 'PIRATES GOLD',
+      subtitle: '1993 · MicroProse · 16-Bit Caribbean Epic',
+      console: 'GENESIS',
+      year: '1993',
+      players: '1P Strategy',
+      core: 'genesis_plus_gx',
+      profile: 'genesis',
+      romUrl: 'roms/PiratesGold.md',
+      coverUrl: 'art/piratesgold.jpg',
+      ejsOptions: { 'genesis_plus_gx_aspect': '4:3', 'genesis_plus_gx_region': 'Auto' },
+      accent: '#eab308',
+      accent2: '#0ea5e9',
+      glow: 'rgba(234, 179, 8, 0.38)',
+      bgTint: 'radial-gradient(circle at 60% 24%, rgba(234, 179, 8, 0.24) 0%, rgba(14, 165, 233, 0.14) 42%, rgba(7, 9, 14, 0) 72%)',
+      legend: [['X / A / B', 'Genesis A · B · C'], ['START', 'Ship Menu'], ['BACK+START', 'Save State']],
+      controlsDetail: [
+        ['Sail Ship / Sword Duel / Menus', 'D-Pad or Left Stick'],
+        ['Genesis A (Select / Fire)', 'X'],
+        ['Genesis B (Action / Slash)', 'A'],
+        ['Genesis C (Sail / Thrust)', 'B'],
+        ['Status & Captain’s Log', 'Start / Menu']
       ]
     }
   ];

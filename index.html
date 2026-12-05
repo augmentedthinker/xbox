@@ -237,11 +237,15 @@
     /* Center Stage (Consoles Home OR Active Console Game Shelf) */
     .center-stage {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
       min-height: 0;
       overflow-y: auto;
-      padding: 10px 6px;
+      padding: 12px 6px;
+    }
+
+    .center-stage.centered {
+      align-items: center;
     }
 
     /* LEVEL 1: 3-Console Hardware Showcase */
@@ -425,7 +429,7 @@
       position: relative;
       display: flex;
       flex-direction: column;
-      border-radius: 22px;
+      border-radius: 20px;
       overflow: hidden;
       background: #0d121d;
       border: 2px solid rgba(255, 255, 255, 0.1);
@@ -433,7 +437,7 @@
       text-align: left;
       color: inherit;
       font-family: inherit;
-      width: clamp(220px, 21vw, 278px);
+      width: clamp(195px, 17.5vw, 244px);
       aspect-ratio: 4 / 5;
       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
                   border-color 0.2s ease,
@@ -869,8 +873,8 @@
     </div>
   </div>
 
-  <script src="games.js?v=4"></script>
-  <script src="state-store.js?v=4"></script>
+  <script src="games.js?v=5"></script>
+  <script src="state-store.js?v=5"></script>
   <script>
     (function () {
       'use strict';
@@ -1058,11 +1062,14 @@
         `).join('');
       }
 
+      const centerStageEl = document.querySelector('.center-stage');
+
       function showConsolesHome(silent = false) {
         if (!silent) playUiTone(310, 0.05, 0.035);
         currentView = 'consoles';
         guideOpen = false;
         guideModal.classList.remove('open');
+        centerStageEl.classList.add('centered');
         consoleGridEl.classList.remove('hidden');
         gameGridEl.classList.add('hidden');
         backBtnEl.classList.remove('visible');
@@ -1085,14 +1092,44 @@
         backBtnEl.classList.add('visible');
         guideBtnEl.classList.remove('hidden');
 
+        const gamesCount = gamesForConsole(c.id).length;
+        centerStageEl.classList.toggle('centered', gamesCount <= 5);
+        centerStageEl.scrollTop = 0;
+
         document.getElementById('header-title').textContent = c.name;
-        document.getElementById('header-sub').textContent = `${c.era} · ${gamesForConsole(c.id).length} ${gamesForConsole(c.id).length === 1 ? 'Game' : 'Games'}`;
+        document.getElementById('header-sub').textContent = `${c.era} · ${gamesCount} ${gamesCount === 1 ? 'Game' : 'Games'}`;
 
         renderConsoleGames(c.id);
         const startIdx = focusGameId ? Math.max(0, currentGames.findIndex(g => g.id === focusGameId)) : 0;
         selectedGameIdx = startIdx;
         selectGame(startIdx, true);
         resetPadEdges();
+      }
+
+      // True 2D spatial row jump for Up / Down on multi-row shelves (e.g., 10 NES games)
+      function moveGameVertical(dir) {
+        const cards = Array.from(gameGridEl.querySelectorAll('.game-card'));
+        if (cards.length <= 1) return;
+        const curRect = cards[selectedGameIdx].getBoundingClientRect();
+        const curCx = curRect.left + curRect.width / 2;
+        const curCy = curRect.top + curRect.height / 2;
+
+        let bestIdx = -1;
+        let bestScore = Infinity;
+        for (let i = 0; i < cards.length; i++) {
+          if (i === selectedGameIdx) continue;
+          const r = cards[i].getBoundingClientRect();
+          const cy = r.top + r.height / 2;
+          const dy = dir > 0 ? (cy - curCy) : (curCy - cy);
+          if (dy < 30) continue; // must be in another row
+          const dx = Math.abs((r.left + r.width / 2) - curCx);
+          const score = dy * 2 + dx;
+          if (score < bestScore) {
+            bestScore = score;
+            bestIdx = i;
+          }
+        }
+        if (bestIdx >= 0) selectGame(bestIdx);
       }
 
       async function refreshSaveBadges() {
@@ -1217,8 +1254,8 @@
         } else {
           if (e.key === 'ArrowRight' || e.key === 'd') { e.preventDefault(); selectGame(selectedGameIdx + 1); }
           else if (e.key === 'ArrowLeft' || e.key === 'a') { e.preventDefault(); selectGame(selectedGameIdx - 1); }
-          else if (e.key === 'ArrowDown' || e.key === 's') { e.preventDefault(); selectGame(selectedGameIdx + 1); }
-          else if (e.key === 'ArrowUp' || e.key === 'w') { e.preventDefault(); selectGame(selectedGameIdx - 1); }
+          else if (e.key === 'ArrowDown' || e.key === 's') { e.preventDefault(); moveGameVertical(1); }
+          else if (e.key === 'ArrowUp' || e.key === 'w') { e.preventDefault(); moveGameVertical(-1); }
           else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (currentGames[selectedGameIdx]) launchGame(currentGames[selectedGameIdx].id); }
           else if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); showConsolesHome(); }
           else if (e.key === 'x' || e.key === 'X') { e.preventDefault(); openGuide(); }
@@ -1303,8 +1340,8 @@
           } else {
             if (cur.LEFT && (!prevPad.LEFT || now - lastRepeat > 200)) { selectGame(selectedGameIdx - 1); lastRepeat = now; }
             if (cur.RIGHT && (!prevPad.RIGHT || now - lastRepeat > 200)) { selectGame(selectedGameIdx + 1); lastRepeat = now; }
-            if (cur.UP && (!prevPad.UP || now - lastRepeat > 200)) { selectGame(selectedGameIdx - 1); lastRepeat = now; }
-            if (cur.DOWN && (!prevPad.DOWN || now - lastRepeat > 200)) { selectGame(selectedGameIdx + 1); lastRepeat = now; }
+            if (cur.UP && (!prevPad.UP || now - lastRepeat > 200)) { moveGameVertical(-1); lastRepeat = now; }
+            if (cur.DOWN && (!prevPad.DOWN || now - lastRepeat > 200)) { moveGameVertical(1); lastRepeat = now; }
             if (cur.A && !prevPad.A && currentGames[selectedGameIdx]) launchGame(currentGames[selectedGameIdx].id);
             if (cur.B && !prevPad.B) showConsolesHome();
             if (cur.X && !prevPad.X) openGuide();

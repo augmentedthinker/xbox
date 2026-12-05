@@ -422,7 +422,7 @@
               <span>Load State</span><span class="val" id="val-load">Empty</span>
             </button>
             <button class="menu-item" data-action="switch-game" type="button">
-              <span>Switch Game</span><span class="val">4 Classics</span>
+              <span>Switch Game</span><span class="val" id="val-switch-count">Library</span>
             </button>
             <button class="menu-item" data-action="back-shelf" type="button">
               <span>Back to Game Shelf</span><span class="val">Hub</span>
@@ -471,9 +471,9 @@
     </div>
   </div>
 
-  <script src="games.js?v=4"></script>
-  <script src="state-store.js?v=4"></script>
-  <script src="xbox-controller.js?v=4"></script>
+  <script src="games.js?v=5"></script>
+  <script src="state-store.js?v=5"></script>
+  <script src="xbox-controller.js?v=5"></script>
   <script>
     (function () {
       'use strict';
@@ -547,8 +547,13 @@
         </div>
       `;
 
-      // Populate Switch Game subview
-      switchViewEl.innerHTML = window.XBOX_ARCADE_GAMES.map((g) => `
+      // Populate Switch Game subview (active console's games first, then others)
+      const sortedSwitch = [
+        ...window.XBOX_ARCADE_GAMES.filter(g => g.consoleId === game.consoleId),
+        ...window.XBOX_ARCADE_GAMES.filter(g => g.consoleId !== game.consoleId)
+      ];
+      document.getElementById('val-switch-count').textContent = `${window.XBOX_ARCADE_GAMES.length} Games`;
+      switchViewEl.innerHTML = sortedSwitch.map((g) => `
         <button class="menu-item" data-switch-id="${g.id}" type="button">
           <span>${g.title}</span>
           <span class="val">${g.id === game.id ? 'Playing' : g.console}</span>
@@ -676,7 +681,7 @@
         if (viewName === 'main') titleEl.textContent = game.title;
         else if (viewName === 'switch') {
           titleEl.textContent = 'Switch Game';
-          setSwitchSelected(window.XBOX_ARCADE_GAMES.findIndex(g => g.id === game.id));
+          setSwitchSelected(sortedSwitch.findIndex(g => g.id === game.id));
         } else if (viewName === 'controls') titleEl.textContent = 'Xbox Controls';
         else if (viewName === 'moves') titleEl.textContent = 'Special Moves';
       }
