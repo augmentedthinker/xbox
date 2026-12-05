@@ -131,6 +131,38 @@
           }
         }
       }
+    },
+
+    sms: {
+      defaultLayout: 'natural',
+      layouts: {
+        natural: {
+          name: 'SMS Natural',
+          short: 'A Btn 2 · X/B Btn 1 · Y Turbo · START Pause',
+          buttons: {
+            A: [0],          // Xbox A -> SMS Button 2 (Jump / Secondary)
+            B: [2, 1],       // Xbox X or B -> SMS Button 1 (Fire / Start)
+            START: [9],      // Start -> Console Pause
+            SELECT: [8]
+          },
+          turboButtons: {
+            B: [3]           // Xbox Y -> Turbo Button 1 (great for shmups!)
+          }
+        },
+        classic: {
+          name: 'SMS Classic 1/2',
+          short: 'A Btn 1 · B Btn 2 · Y Turbo · START Pause',
+          buttons: {
+            B: [0, 2],       // Xbox A or X -> SMS Button 1
+            A: [1],          // Xbox B -> SMS Button 2
+            START: [9],
+            SELECT: [8]
+          },
+          turboButtons: {
+            B: [3]
+          }
+        }
+      }
     }
   };
 
