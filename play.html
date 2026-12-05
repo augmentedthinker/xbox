@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Xbox Arcade — Playing</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23070a0f'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%2310b981' stroke-width='5'/%3E%3Cpath d='M22 22 L42 42 M42 22 L22 42' stroke='%2310b981' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --accent: #10b981;
+      --accent2: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --surface: rgba(11, 15, 23, 0.95);
+      --border: rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #stage-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+
+    #game {
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    #game canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Hide EmulatorJS PC toolbar / virtual gamepad chrome */
+    .ejs_menu_bar,
+    .ejs_menu_bar_hidden,
+    .ejs_virtualGamepad_parent,
+    .ejs_context_menu,
+    .ejs_cheats_box,
+    .ejs_netplay_box {
+      display: none !important;
+      pointer-events: none !important;
+    }
+
+    /* Subtle CRT scanline overlay */
+    .crt-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      background:
+        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.24) 50%),
+        linear-gradient(90deg, rgba(255, 0, 0, 0.015), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.015));
+      background-size: 100% 4px, 6px 100%;
+      opacity: 0.45;
+      transition: opacity 0.2s ease;
+    }
+
+    .crt-overlay.disabled { opacity: 0; }
+
+    /* Auto-hiding minimal corner bar */
+    .hud-float {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .hud-float.faded { opacity: 0; }
+
+    .hud-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      background: rgba(8, 11, 18, 0.8);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: 0.1px;
+    }
+
+    .hud-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #475569;
+      flex-shrink: 0;
+    }
+
+    .hud-pill.online .hud-dot {
+      background: #10b981;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.9);
+    }
+
+    .hud-hint {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .hud-btn-group {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      background: rgba(8, 11, 18, 0.8);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .hud-btn:hover, .hud-btn:focus-visible {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    /* Toast feedback (Save State / Load State) */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 60;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: rgba(11, 16, 26, 0.94);
+      border: 1px solid var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Xbox-Controller-Navigable Quick Menu Overlay */
+    #quick-menu {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(3, 6, 12, 0.8);
+      backdrop-filter: blur(12px);
+    }
+
+    #quick-menu.open { display: flex; }
+
+    .menu-card {
+      width: 100%;
+      max-width: 490px;
+      max-height: 90dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.85);
+    }
+
+    .menu-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .menu-game-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .menu-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.2px;
+    }
+
+    .menu-pad-info {
+      font-size: 12px;
+      font-weight: 600;
+      color: #a7f3d0;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .menu-body {
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .menu-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 15px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 2px solid transparent;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.1s ease, border-color 0.1s ease, transform 0.1s ease;
+    }
+
+    .menu-item .val {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .menu-item.selected,
+    .menu-item:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: var(--accent);
+      color: #fff;
+      transform: translateX(4px);
+    }
+
+    .menu-item.selected .val {
+      color: #fff;
+    }
+
+    .menu-item.hidden {
+      display: none;
+    }
+
+    .subview {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .subview.active {
+      display: flex;
+    }
+
+    .detail-card {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 12px;
+      padding: 11px 13px;
+    }
+
+    .detail-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 5px 0;
+      font-size: 13px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .detail-row:last-child { border-bottom: none; }
+
+    .detail-key {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent2);
+      text-align: right;
+    }
+
+    .mv-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 6px;
+      letter-spacing: 0.6px;
+    }
+
+    .menu-footer {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 600px) {
+      .hud-hint { display: none; }
+      .hud-pill { font-size: 12px; padding: 7px 11px; }
+      .hud-btn { font-size: 12px; padding: 7px 11px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage-root">
+    <div id="game-wrap">
+      <div id="game"></div>
+    </div>
+    <div class="crt-overlay" id="crt-overlay"></div>
+
+    <!-- Auto-hiding minimal corner bar -->
+    <div class="hud-float" id="hud-float">
+      <div class="hud-pill" id="hud-pad-pill">
+        <span class="hud-dot"></span>
+        <span id="hud-pad-text">Xbox Controller Ready</span>
+        <span class="hud-hint">· Hold BACK + START for Menu</span>
+      </div>
+      <div class="hud-btn-group">
+        <button class="hud-btn" id="btn-hud-shelf" type="button">Shelf</button>
+        <button class="hud-btn" id="btn-hud-fs" type="button">Fullscreen</button>
+        <button class="hud-btn" id="btn-hud-menu" type="button">Menu</button>
+      </div>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Xbox-Navigable Quick Menu -->
+    <div id="quick-menu" role="dialog" aria-modal="true" aria-label="Game Quick Menu">
+      <div class="menu-card">
+        <div class="menu-head">
+          <div>
+            <div class="menu-game-tag" id="menu-game-tag">XBOX ARCADE</div>
+            <div class="menu-title" id="menu-title">Quick Menu</div>
+          </div>
+          <span class="menu-pad-info" id="menu-pad-info">P1 Ready</span>
+        </div>
+
+        <div class="menu-body" id="menu-body">
+          <!-- Main Quick Menu List -->
+          <div class="menu-list" id="menu-list">
+            <button class="menu-item selected" data-action="resume" type="button">
+              <span>Resume Game</span><span class="val">B</span>
+            </button>
+            <button class="menu-item" data-action="save-state" type="button">
+              <span>Save State</span><span class="val" id="val-save">Save Now</span>
+            </button>
+            <button class="menu-item" data-action="load-state" type="button">
+              <span>Load State</span><span class="val" id="val-load">Empty</span>
+            </button>
+            <button class="menu-item" data-action="switch-game" type="button">
+              <span>Switch Game</span><span class="val">4 Classics</span>
+            </button>
+            <button class="menu-item" data-action="back-shelf" type="button">
+              <span>Back to Game Shelf</span><span class="val">Hub</span>
+            </button>
+            <button class="menu-item" data-action="layout" id="item-layout" type="button">
+              <span>Button Layout</span><span class="val" id="val-layout">Default</span>
+            </button>
+            <button class="menu-item" data-action="controls" type="button">
+              <span>Xbox Controls</span><span class="val">Guide</span>
+            </button>
+            <button class="menu-item hidden" data-action="moves" id="item-moves" type="button">
+              <span>Special Move List</span><span class="val">12 Fighters</span>
+            </button>
+            <button class="menu-item" data-action="crt" type="button">
+              <span>CRT Scanlines</span><span class="val" id="val-crt">On</span>
+            </button>
+            <button class="menu-item" data-action="mute" type="button">
+              <span>Sound</span><span class="val" id="val-mute">On</span>
+            </button>
+            <button class="menu-item" data-action="swap" type="button">
+              <span>Swap P1 ↔ P2</span><span class="val" id="val-swap">Normal</span>
+            </button>
+            <button class="menu-item" data-action="fullscreen" type="button">
+              <span>Fullscreen</span><span class="val" id="val-fs">Toggle</span>
+            </button>
+            <button class="menu-item" data-action="reset" type="button">
+              <span>Restart Game</span><span class="val">Reset</span>
+            </button>
+          </div>
+
+          <!-- Switch Game Subview -->
+          <div class="subview" id="switch-view"></div>
+
+          <!-- Controls Detail Subview -->
+          <div class="subview" id="controls-view"></div>
+
+          <!-- Street Fighter Move List Subview -->
+          <div class="subview" id="moves-view"></div>
+        </div>
+
+        <div class="menu-footer">
+          <span>D-Pad / Stick: Navigate</span>
+          <span>A: Select · B: Back</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="games.js"></script>
+  <script src="state-store.js"></script>
+  <script src="xbox-controller.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const params = new URLSearchParams(window.location.search);
+      const requestedId = params.get('game') || 'contra';
+      const game = window.XBOX_ARCADE_GAME_MAP[requestedId] || window.XBOX_ARCADE_GAMES[0];
+      const isEmbedded = window.parent && window.parent !== window;
+
+      // Apply per-game theme accent
+      document.title = `${game.title} — Xbox Arcade`;
+      document.documentElement.style.setProperty('--accent', game.accent);
+      document.documentElement.style.setProperty('--accent2', game.accent2);
+      document.getElementById('menu-game-tag').textContent = `${game.console} · ${game.year}`;
+
+      // CRT preference persisted across games
+      const crtEl = document.getElementById('crt-overlay');
+      if (localStorage.getItem('xbox_arcade_crt') === 'off') {
+        crtEl.classList.add('disabled');
+      }
+
+      // Configure EmulatorJS (clean full-bleed, single core, zero PC chrome)
+      window.EJS_player = '#game';
+      window.EJS_core = game.core;
+      window.EJS_gameName = game.title;
+      window.EJS_gameUrl = game.romUrl;
+      window.EJS_pathtodata = 'vendor/emulatorjs/data/';
+      window.EJS_startOnLoaded = true;
+      window.EJS_DEBUG_XX = true;
+      window.EJS_disableDatabases = true;
+      window.EJS_backgroundColor = '#000000';
+      window.EJS_Buttons = {
+        playPause: false, restart: false, mute: false, settings: false,
+        fullscreen: false, saveState: false, loadState: false, screenRecord: false,
+        gamepad: false, cheat: false, volume: false, saveSavFiles: false,
+        loadSavFiles: false, quickSave: false, quickLoad: false, screenshot: false,
+        cacheManager: false, exitEmulation: false
+      };
+      window.EJS_defaultOptions = Object.assign({}, game.ejsOptions || {});
+
+      const emuScript = document.createElement('script');
+      emuScript.src = 'vendor/emulatorjs/data/loader.js';
+      document.body.appendChild(emuScript);
+
+      // UI references
+      const rootEl = document.getElementById('stage-root');
+      const menuEl = document.getElementById('quick-menu');
+      const menuBodyEl = document.getElementById('menu-body');
+      const menuListEl = document.getElementById('menu-list');
+      const switchViewEl = document.getElementById('switch-view');
+      const controlsViewEl = document.getElementById('controls-view');
+      const movesViewEl = document.getElementById('moves-view');
+      const hudFloatEl = document.getElementById('hud-float');
+      const toastEl = document.getElementById('toast');
+
+      if (game.hasMoveList) {
+        document.getElementById('item-moves').classList.remove('hidden');
+        movesViewEl.innerHTML = window.SF2_FIGHTERS.map(([name, moves]) => `
+          <div class="detail-card">
+            <div class="mv-name">${name}</div>
+            ${moves.map(([m, c]) => `<div class="detail-row"><span>${m}</span><span class="detail-key">${c}</span></div>`).join('')}
+          </div>
+        `).join('');
+      }
+
+      controlsViewEl.innerHTML = `
+        <div class="detail-card">
+          ${game.controlsDetail.map(([label, keys]) => `
+            <div class="detail-row"><span>${label}</span><span class="detail-key">${keys}</span></div>
+          `).join('')}
+        </div>
+      `;
+
+      // Populate Switch Game subview
+      switchViewEl.innerHTML = window.XBOX_ARCADE_GAMES.map((g) => `
+        <button class="menu-item" data-switch-id="${g.id}" type="button">
+          <span>${g.title}</span>
+          <span class="val">${g.id === game.id ? 'Playing' : g.console}</span>
+        </button>
+      `).join('');
+
+      let activeView = 'main'; // 'main' | 'switch' | 'controls' | 'moves'
+      let selectedIndex = 0;
+      let switchSelectedIndex = 0;
+      let isMuted = false;
+      let hudTimer = null;
+      let toastTimer = null;
+      let savedMeta = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      function unlockAudio() {
+        if (window.EJS_emulator && window.EJS_emulator.audioContext && window.EJS_emulator.audioContext.state === 'suspended') {
+          window.EJS_emulator.audioContext.resume().catch(() => {});
+        }
+      }
+
+      function showHudTemporarily(ms = 4200) {
+        hudFloatEl.classList.remove('faded');
+        clearTimeout(hudTimer);
+        hudTimer = setTimeout(() => {
+          if (!menuEl.classList.contains('open')) {
+            hudFloatEl.classList.add('faded');
+          }
+        }, ms);
+      }
+
+      function requestFullscreenToggle() {
+        unlockAudio();
+        if (isEmbedded) {
+          window.parent.postMessage({ type: 'xbox-arcade-fullscreen' }, '*');
+          return;
+        }
+        if (!document.fullscreenElement) {
+          (rootEl.requestFullscreen || document.documentElement.requestFullscreen).call(rootEl).catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      function goToShelf() {
+        if (isEmbedded) {
+          window.parent.postMessage({ type: 'xbox-arcade-shelf' }, '*');
+        } else {
+          window.location.href = 'index.html';
+        }
+      }
+
+      function switchToGame(targetId) {
+        if (targetId === game.id) {
+          closeMenu();
+          return;
+        }
+        if (isEmbedded) {
+          window.parent.postMessage({ type: 'xbox-arcade-switch', gameId: targetId }, '*');
+        } else {
+          window.location.href = `play.html?game=${encodeURIComponent(targetId)}`;
+        }
+      }
+
+      function visibleMainItems() {
+        return Array.from(menuListEl.querySelectorAll('.menu-item:not(.hidden)'));
+      }
+
+      function switchItems() {
+        return Array.from(switchViewEl.querySelectorAll('.menu-item'));
+      }
+
+      function setMainSelected(idx) {
+        const items = visibleMainItems();
+        selectedIndex = (idx + items.length) % items.length;
+        items.forEach((el, i) => el.classList.toggle('selected', i === selectedIndex));
+        if (items[selectedIndex]) items[selectedIndex].scrollIntoView({ block: 'nearest' });
+      }
+
+      function setSwitchSelected(idx) {
+        const items = switchItems();
+        switchSelectedIndex = (idx + items.length) % items.length;
+        items.forEach((el, i) => el.classList.toggle('selected', i === switchSelectedIndex));
+        if (items[switchSelectedIndex]) items[switchSelectedIndex].scrollIntoView({ block: 'nearest' });
+      }
+
+      async function refreshSaveMeta() {
+        try {
+          const rec = await window.ArcadeStateStore.loadState(game.id);
+          savedMeta = rec ? { savedAt: rec.savedAt } : null;
+        } catch (_) {
+          savedMeta = null;
+        }
+        updateMenuValues();
+      }
+
+      function updateMenuValues() {
+        const hasLayouts = xbox.hasMultipleLayouts();
+        document.getElementById('item-layout').classList.toggle('hidden', !hasLayouts);
+        document.getElementById('val-layout').textContent = xbox.getLayout().name;
+        document.getElementById('val-crt').textContent = crtEl.classList.contains('disabled') ? 'Off' : 'On';
+        document.getElementById('val-mute').textContent = isMuted ? 'Muted' : 'On';
+        document.getElementById('val-swap').textContent = xbox.swapped ? 'Swapped' : 'Normal';
+        document.getElementById('val-save').textContent = savedMeta ? 'Overwrite' : 'Save Now';
+        document.getElementById('val-load').textContent = savedMeta
+          ? window.ArcadeStateStore.formatRelativeTime(savedMeta.savedAt)
+          : 'Empty';
+      }
+
+      function setView(viewName) {
+        activeView = viewName;
+        menuListEl.style.display = viewName === 'main' ? 'flex' : 'none';
+        switchViewEl.classList.toggle('active', viewName === 'switch');
+        controlsViewEl.classList.toggle('active', viewName === 'controls');
+        movesViewEl.classList.toggle('active', viewName === 'moves');
+        menuBodyEl.scrollTop = 0;
+
+        const titleEl = document.getElementById('menu-title');
+        if (viewName === 'main') titleEl.textContent = game.title;
+        else if (viewName === 'switch') {
+          titleEl.textContent = 'Switch Game';
+          setSwitchSelected(window.XBOX_ARCADE_GAMES.findIndex(g => g.id === game.id));
+        } else if (viewName === 'controls') titleEl.textContent = 'Xbox Controls';
+        else if (viewName === 'moves') titleEl.textContent = 'Special Moves';
+      }
+
+      function openMenu() {
+        setView('main');
+        updateMenuValues();
+        refreshSaveMeta();
+        setMainSelected(0);
+        menuEl.classList.add('open');
+        hudFloatEl.classList.remove('faded');
+        xbox.setMenuOpen(true);
+      }
+
+      function closeMenu() {
+        menuEl.classList.remove('open');
+        xbox.setMenuOpen(false);
+        showHudTemporarily(2800);
+      }
+
+      function toggleMenu() {
+        if (menuEl.classList.contains('open')) closeMenu();
+        else openMenu();
+      }
+
+      async function handleSaveState() {
+        const gm = window.EJS_emulator && window.EJS_emulator.gameManager;
+        if (!gm || typeof gm.getState !== 'function') {
+          showToast('Wait a moment for game to finish loading');
+          return;
+        }
+        try {
+          const data = gm.getState();
+          const saved = await window.ArcadeStateStore.saveState(game.id, data);
+          savedMeta = { savedAt: saved.savedAt };
+          updateMenuValues();
+          closeMenu();
+          showToast(`Saved ${game.shortTitle} state`);
+        } catch (err) {
+          console.error('Save state failed:', err);
+          showToast('Save state failed');
+        }
+      }
+
+      async function handleLoadState() {
+        const gm = window.EJS_emulator && window.EJS_emulator.gameManager;
+        if (!gm || typeof gm.loadState !== 'function') {
+          showToast('Wait a moment for game to finish loading');
+          return;
+        }
+        try {
+          const rec = await window.ArcadeStateStore.loadState(game.id);
+          if (!rec || !rec.bytes) {
+            showToast('No saved state for this game yet');
+            return;
+          }
+          gm.loadState(rec.bytes);
+          closeMenu();
+          showToast(`Loaded ${game.shortTitle} state`);
+        } catch (err) {
+          console.error('Load state failed:', err);
+          showToast('Load state failed');
+        }
+      }
+
+      function runMenuAction(action) {
+        if (action === 'resume') closeMenu();
+        else if (action === 'save-state') handleSaveState();
+        else if (action === 'load-state') handleLoadState();
+        else if (action === 'switch-game') setView('switch');
+        else if (action === 'back-shelf') goToShelf();
+        else if (action === 'layout') {
+          xbox.toggleLayout();
+          updateMenuValues();
+        } else if (action === 'controls') setView('controls');
+        else if (action === 'moves') setView('moves');
+        else if (action === 'crt') {
+          crtEl.classList.toggle('disabled');
+          try { localStorage.setItem('xbox_arcade_crt', crtEl.classList.contains('disabled') ? 'off' : 'on'); } catch (_) {}
+          updateMenuValues();
+        } else if (action === 'mute') {
+          isMuted = !isMuted;
+          if (window.EJS_emulator && typeof window.EJS_emulator.setVolume === 'function') {
+            window.EJS_emulator.setVolume(isMuted ? 0 : 1);
+          }
+          updateMenuValues();
+        } else if (action === 'swap') {
+          xbox.swapPlayers();
+          updateMenuValues();
+        } else if (action === 'fullscreen') {
+          requestFullscreenToggle();
+        } else if (action === 'reset') {
+          if (window.EJS_emulator && window.EJS_emulator.gameManager && typeof window.EJS_emulator.gameManager.restart === 'function') {
+            window.EJS_emulator.gameManager.restart();
+            closeMenu();
+            showToast('Game restarted');
+          } else {
+            window.location.reload();
+          }
+        }
+      }
+
+      // Initialize Xbox Arcade Controller immediately
+      const xbox = new window.XboxArcadeController({
+        profile: game.profile,
+        onStatusChange(status) {
+          const [p1, p2] = status.players;
+          const count = (p1.connected ? 1 : 0) + (p2.connected ? 1 : 0);
+          const label = count === 2
+            ? `1P ${p1.name} · 2P ${p2.name}`
+            : (count === 1 ? `1P ${p1.name} Ready` : 'Xbox Controller Ready');
+
+          document.getElementById('hud-pad-pill').classList.toggle('online', count > 0);
+          document.getElementById('hud-pad-text').textContent = label;
+          document.getElementById('menu-pad-info').textContent = count > 0 ? label : 'Keyboard / Xbox';
+          updateMenuValues();
+          if (count > 0) showHudTemporarily(3500);
+        },
+        onMenuToggle() {
+          toggleMenu();
+        },
+        onMenuNav(cmd) {
+          if (activeView === 'controls' || activeView === 'moves') {
+            if (cmd === 'UP') menuBodyEl.scrollBy({ top: -110, behavior: 'smooth' });
+            else if (cmd === 'DOWN') menuBodyEl.scrollBy({ top: 110, behavior: 'smooth' });
+            else if (cmd === 'BACK') setView('main');
+            return;
+          }
+          if (activeView === 'switch') {
+            const items = switchItems();
+            if (cmd === 'UP') setSwitchSelected(switchSelectedIndex - 1);
+            else if (cmd === 'DOWN') setSwitchSelected(switchSelectedIndex + 1);
+            else if (cmd === 'CONFIRM' && items[switchSelectedIndex]) {
+              switchToGame(items[switchSelectedIndex].dataset.switchId);
+            } else if (cmd === 'BACK') setView('main');
+            return;
+          }
+          const items = visibleMainItems();
+          if (cmd === 'UP') setMainSelected(selectedIndex - 1);
+          else if (cmd === 'DOWN') setMainSelected(selectedIndex + 1);
+          else if (cmd === 'CONFIRM' && items[selectedIndex]) {
+            runMenuAction(items[selectedIndex].dataset.action);
+          } else if (cmd === 'BACK') closeMenu();
+        }
+      });
+
+      xbox.start();
+      refreshSaveMeta();
+      showHudTemporarily(4800);
+
+      // Pointer & keyboard handlers
+      document.addEventListener('pointerdown', unlockAudio);
+      document.getElementById('btn-hud-shelf').addEventListener('click', goToShelf);
+      document.getElementById('btn-hud-fs').addEventListener('click', requestFullscreenToggle);
+      document.getElementById('btn-hud-menu').addEventListener('click', toggleMenu);
+
+      menuListEl.querySelectorAll('.menu-item').forEach((btn) => {
+        btn.addEventListener('mouseenter', () => {
+          const idx = visibleMainItems().indexOf(btn);
+          if (idx >= 0) setMainSelected(idx);
+        });
+        btn.addEventListener('click', () => runMenuAction(btn.dataset.action));
+      });
+
+      switchViewEl.querySelectorAll('.menu-item').forEach((btn, i) => {
+        btn.addEventListener('mouseenter', () => setSwitchSelected(i));
+        btn.addEventListener('click', () => switchToGame(btn.dataset.switchId));
+      });
+
+      document.addEventListener('mousemove', () => showHudTemporarily(3200));
+
+      window.addEventListener('keydown', (e) => {
+        unlockAudio();
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          toggleMenu();
+        } else if (menuEl.classList.contains('open')) {
+          if (e.key === 'ArrowUp') { e.preventDefault(); xbox.onMenuNav('UP'); }
+          else if (e.key === 'ArrowDown') { e.preventDefault(); xbox.onMenuNav('DOWN'); }
+          else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); xbox.onMenuNav('CONFIRM'); }
+          else if (e.key === 'Backspace') { e.preventDefault(); xbox.onMenuNav('BACK'); }
+        } else if (e.key === 'f' || e.key === 'F') {
+          requestFullscreenToggle();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
