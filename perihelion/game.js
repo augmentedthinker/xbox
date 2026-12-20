@@ -1,17 +1,18 @@
-import {createCores,weapons} from './cores.js?v=3'
-import {createRadar} from './radar.js?v=3'
-import {build} from './world.js?v=3'
-import {detail} from './details.js?v=3'
-import {createCombat} from './combat.js?v=3'
-import {createInput} from './input.js?v=3'
-import {createAudio} from './audio.js?v=3'
+import {soundtrack} from './music.js?v=4'
+import {createCores,weapons} from './cores.js?v=4'
+import {createRadar} from './radar.js?v=4'
+import {build} from './world.js?v=4'
+import {detail} from './details.js?v=4'
+import {createCombat} from './combat.js?v=4'
+import {createInput} from './input.js?v=4'
+import {createAudio} from './audio.js?v=4'
 const $=id=>document.getElementById(id), B=BABYLON,V=B.Vector3,canvas=$('view')
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const two=n=>String(Math.floor(n)).padStart(2,'0')
 function time(t){return two(t/60)+':'+two(t%60)}
 function split(t){return time(t)+'.'+two((t*100)%100)}
 function txt(id,t){if($(id).textContent!==t)$(id).textContent=t}
-let settings={sens:1,zone:.12,sound:true,invert:false,quality:3,best:0}
+let settings={sens:1,zone:.12,sound:true,music:2,react:2,invert:false,quality:3,best:0}
 try{Object.assign(settings,JSON.parse(localStorage.getItem('peri01')))}catch{}
 const audio=createAudio(),input=createInput(canvas)
 if(!B.Engine.isSupported())$('summary').textContent='WebGL is unavailable. Enable hardware acceleration and reopen this page.'
@@ -22,6 +23,7 @@ const camera=new B.FreeCamera('pilot',new V(0,1.65,-10),scene)
 camera.minZ=.035;camera.maxZ=260
 const {gun,flash,count,cases,trace,light,resetFX,tune}=build(scene,camera)
 detail(scene)
+const track=soundtrack(scene)
 const combat=createCombat(scene),cores=createCores(scene)
 let tier=0,defeated=0
 const radar=createRadar(scene,camera,audio);count(30)
@@ -50,6 +52,9 @@ addEventListener('resize',resize)
 function preferences(){
  input.setDeadZones(.15,settings.zone)
  audio.mute(!settings.sound)
+ track.volume(settings.sound?[0,.2,.45,.72][settings.music]:0)
+ txt('music','R3  MUSIC '+['OFF','LOW','MED','HIGH'][settings.music])
+ txt('react','L3  LIGHTS '+['OFF','LOW','FULL'][settings.react])
  txt('sens','← LOOK '+Math.round(settings.sens*100)+'% →')
  txt('zone','X  DEAD ZONE '+Math.round(settings.zone*100)+'%')
  txt('invert','↑ Y-AXIS '+(settings.invert?'INVERTED':'NORMAL'))
@@ -63,11 +68,13 @@ function option(id,delta=1){
  if(id==='sens')settings.sens=clamp(Math.round((settings.sens+delta*.1)*10)/10,.4,2)
  if(id==='zone')settings.zone=settings.zone>=.22?.07:settings.zone+.05
  if(id==='invert')settings.invert=!settings.invert
+ if(id==='music')settings.music=(settings.music+1)%4
+ if(id==='react')settings.react=(settings.react+1)%3
  if(id==='sound')settings.sound=!settings.sound
  if(id==='quality'){settings.quality=(settings.quality+1)%4;cap=Infinity;slowFrames=0}
  preferences()
 }
-for(const k of ['sens','zone','sound','quality','invert'])$(k).onclick=e=>{option(k,k==='sens'&&e.clientX<e.target.getBoundingClientRect().left+e.target.offsetWidth/2?-1:1);e.target.blur()}
+for(const k of ['sens','zone','sound','quality','invert','music','react'])$(k).onclick=e=>{option(k,k==='sens'&&e.clientX<e.target.getBoundingClientRect().left+e.target.offsetWidth/2?-1:1);e.target.blur()}
 let optionsOpen=false,fsBusy=false,armed=true
 function settingsPanel(show){
  optionsOpen=show
@@ -99,13 +106,13 @@ $('display').onclick=fullscreen
 displayLabel()
 $('settings').onclick=()=>settingsPanel(!optionsOpen)
 function gameMenu(next){
- mode=next;menuAge=0
+ mode=next;menuAge=0;track.pause()
  $('menu').hidden=false;$('hud').hidden=true;$('veil').style.boxShadow=''
  $('go').disabled=$('training').disabled=false
  txt('perf',fps?fps+' FPS　/　'+engine.getRenderWidth()+' PX':'')
  if(document.pointerLockElement===canvas)document.exitPointerLock()
  if(next==='title'){
-  practice=false
+  practice=false;track.update(.1,0)
   combat.clear();cores.clear();resetFX();gun.setEnabled(false)
   for(const s of sparks)s.b.setEnabled(false)
   radar.clear()
@@ -120,7 +127,7 @@ function gameMenu(next){
 }
 function start(mouse=false,switchMode=false){
  if(mode==='boot'||mode==='play'||optionsOpen)return
- audio.unlock()
+ audio.unlock();track.play()
  if(switchMode)practice=!practice
  if(mode!=='pause'||switchMode){
   pulseWait=signalTime=streak=peak=frames=sampleTime=0
@@ -145,7 +152,7 @@ function secondary(mouse=false){
  else if(mode!=='play'&&mode!=='boot')gameMenu('title')
 }
 $('training').onclick=()=>secondary(!pad)
-canvas.onclick=()=>{if(mode==='play'&&!document.pointerLockElement){audio.unlock();if(!pad)lock()}}
+canvas.onclick=()=>{if(mode==='play'&&!document.pointerLockElement){audio.unlock();track.play();if(!pad)lock()}}
 addEventListener('keydown',e=>{
  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||mode==='boot')return
  if(mode==='play')return
@@ -292,7 +299,8 @@ function tick(dt,c){
  if(c.reload)reload()
  camera.getViewMatrix(true)
  if(c.fire&&cool<=0&&!load)shoot()
- light(elapsed,Math.max(1,wave),kick)
+ const music=track.update(dt,[0,.36,1][settings.react])
+ light(elapsed,Math.max(1,wave),kick,music)
  flash.setEnabled(kick>.66);count(ammo);cases(dt,kick===1)
  const tilt=Math.sin(load/1.36*Math.PI),hip=1-ads
  gun.position.set(hip*(.226+Math.cos(stride*.8)*moving*.008)-tilt*.08,-.162-hip*.081-tilt*.095+bob*.009*hip+Math.sin(elapsed*2)*.002,.162-kick*.034-ads*.015)
@@ -302,7 +310,7 @@ function tick(dt,c){
   if(s.ttl<=0)s.b.setEnabled(false)
  }
  if(elapsed-lastDamage>4&&shield<100){if(elapsed-lastDamage-dt<=4)audio.play('shield');shield=Math.min(100,shield+dt*23)}
- const state=combat.update(dt,p.clone(),damage)
+ const state=combat.update(dt,p.clone(),damage,music)
  kills=state.kills
  const items=cores.update(p,r.y,dt,collect)
  radar(dt,items.active)
@@ -337,7 +345,7 @@ function tick(dt,c){
  if(hurt<=0)$('veil').style.boxShadow=''
  txt('alert',announcement>0?(practice?'PRACTICE　':'WAVE　')+two(wave):kills===4&&wave===1||kills===9&&wave===2?'SECTOR CLEAR':'')
  txt('feed',load?'RELOADING':ammo<7?(pad?'X':'R')+'　RELOAD':'')
- txt('hint',!pad&&!document.pointerLockElement?'CLICK TO CAPTURE MOUSE':elapsed<6?(pad?'LT  AIM　 RT  FIRE　 X  RELOAD　 Y  PAUSE':'MOUSE  FIRE / AIM　 R  RELOAD　 TAB  PAUSE'):elapsed<11?(practice?'NO RETURN FIRE　 /　 PAUSE TO EXIT':(pad?'LB':'Q')+'　 PULSE TO BLOCK INCOMING FIRE'):'')
+ txt('hint',track.prompt?track.prompt:!pad&&!document.pointerLockElement?'CLICK TO CAPTURE MOUSE':elapsed<6?(pad?'LT  AIM　 RT  FIRE　 X  RELOAD　 Y  PAUSE':'MOUSE  FIRE / AIM　 R  RELOAD　 TAB  PAUSE'):elapsed<11?(practice?'NO RETURN FIRE　 /　 PAUSE TO EXIT':(pad?'LB':'Q')+'　 PULSE TO BLOCK INCOMING FIRE'):'')
  if(!hp||state.won){audio.play(hp?'win':'lose');gameMenu(hp?'won':'lost')}
 }
 gun.setEnabled(false)
@@ -369,6 +377,8 @@ scene.executeWhenReady(()=>{
     if(edge&32768)option('sens')
     if(edge&4)option('zone')
     if(edge&8192)option('sound')
+    if(edge&2048)option('music')
+    if(edge&1024)option('react')
     if(edge&1)option('quality')
    }else if(armed&&(mode==='title'||menuAge>.2)){
     if(edge&16)settingsPanel(true)

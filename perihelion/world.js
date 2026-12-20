@@ -202,12 +202,17 @@ export function build(scene,camera){
   line.scaling.z=d.length()*.92
   line.lookAt(end);line.setEnabled(true)
  }
- function light(t,w,kick){
+ function light(t,w,kick,music){
   // Slight orbital movement and stronger amber bounce as the shutters open.
   plane.position.x=2.1*Math.sin(t*.056)
   const strength=(w-1)*.16
   bounce.intensity=1.42+strength+.09*Math.sin(t*.7)
   glint.alpha=.38+strength*.6+.055*Math.sin(t*.7)
+  if(music){
+   bounce.intensity+=.74*music.bass+.38*music.level
+   glint.alpha+=.24*music.mid+.14*music.hit
+  }
+  sun.intensity=1.85+.49*(music?.bass||0)
   beam.alpha=Math.min(.84,Math.max(0,kick-.48)*1.5)
   if(kick<=.48)for(const ray of lines)ray.setEnabled(false)
  }

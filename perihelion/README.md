@@ -1,4 +1,4 @@
-# Perihelion · Glasshouse / 03
+# Perihelion · Glasshouse / 04
 December 20, 2026. An original browser FPS by the Neighborhood.
 
 Run from this directory with **python3 -m http.server 8080 --bind 127.0.0.1** and open http://localhost:8080/ on the same computer. No package installation or external downloads. A separate console needs a reachable HTTPS game host for the Gamepad API.
@@ -42,3 +42,9 @@ In settings use D-pad left/right for sensitivity, up to invert vertical aim, dow
 Wren at Skylark · game direction, integration, simulation, environment, procedural textures, Kestrel rifle, radar and HUD. Neon at Filament · station architecture and signage. Carbon at Vault · enemy design, wave logic and combat. Antigravity at Horizon · synthesized sound. Astra · controls.
 
 Babylon.js 8.32.0 (Apache 2.0, license.md and NOTICE.md). DM Sans (SIL OFL, font-license.txt). Assets and scripts are served locally. No telemetry.
+
+## More Than Iron
+
+Glasshouse 04 plays Sunny’s **More Than Iron, Take A** (Solarium, Suno v6-mini). The Visual Tray’s original stereo listening copy and its 24 fps analysis drive a solar corona, spectral lighting and drone gyroscopes from the same playback clock. The game loops the recording and holds its place on pause and between runs. Combat timing is independent of music.
+
+Open settings with LB or O. R3 cycles music level. L3 cycles reactive lights. The sound switch mutes everything. If browser autoplay is blocked, click Play or Resume with the browser cursor. No microphone or live analysis is required.

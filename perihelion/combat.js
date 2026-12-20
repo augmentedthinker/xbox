@@ -760,7 +760,12 @@ export function createCombat(scene) {
   let prevPlayerPos = null;
   const playerVel = new B.Vector3(0, 0, 0);
 
-  function update(dt, player, damage) {
+  function update(dt, player, damage, music) {
+    const bass = music?.bass || 0;
+    const air = music?.air || 0;
+    const hit = music?.hit || 0;
+    matCoreIce.emissiveColor.set(.42+.41*hit, .9-.27*bass, 1);
+    matCoreWarden.emissiveColor.set(.62+.32*air, .95-.29*hit, 1);
     const stateOut = () => ({ wave, kills, total: TOTAL_HOSTILES, won });
     if (!active) return stateOut();
 
@@ -882,8 +887,13 @@ export function createCombat(scene) {
 
       // Gyroscopic ring rotation accelerates while charging or under hit flash
       const spinMult = d.flashTimer > 0 ? 3.8 : d.charging ? 2.8 : 1.0;
-      d.ringAngle += d.ringSpeed * spinMult * step;
+      d.ringAngle += d.ringSpeed * spinMult * step * (1 + air*1.7 + hit*2.2);
       d.ring.rotation.y = d.ringAngle;
+      const voice = music?.bands[(d.id * 5) % 32] || 0;
+      d.ring.scaling.setAll(1 + .29*bass + .22*voice);
+      if (!d.charging && !d.burstRemaining) {
+        d.core.scaling.setAll(spec.coreScale * (1 + .38*voice + .34*hit));
+      }
       if (d.type === "warden") {
         d.ring.rotation.z = Math.sin(d.ringAngle * 0.6) * 0.25;
       }
