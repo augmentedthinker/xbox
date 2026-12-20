@@ -1,0 +1,172 @@
+const {MeshBuilder:M,Mesh,StandardMaterial,Color3:C,Vector3:V,Texture,TransformNode}=BABYLON
+export function build(scene,camera){
+ const color=h=>C.FromHexString('#'+h)
+ function mat(h,lit=false,img=null){
+  const m=new StandardMaterial(h,scene)
+  m.specularColor=new C(.16,.17,.19)
+  m.diffuseColor=color(h)
+  if(img)m.diffuseTexture=new Texture(img,scene)
+  if(lit){m.disableLighting=true;m.emissiveColor=color(h)}
+  return m
+ }
+ const groups=new Map()
+ function put(b,m,x,y,z,rot=0){
+  b.position.set(x,y,z);b.material=m;b.rotation.z=rot
+  if(!groups.has(m))groups.set(m,[])
+  groups.get(m).push(b);return b
+ }
+ const box=(m,x,y,z,width,height,depth,r)=>put(M.CreateBox('panel',{width,height,depth},scene),m,x,y,z,r)
+ function batch(parent){
+  for(let [m,items] of groups){
+   const b=items.length===1?items[0]:Mesh.MergeMeshes(items,true,true)
+   b.isPickable=false
+   if(parent)b.parent=parent
+   else b.freezeWorldMatrix()
+  }
+  groups.clear()
+ }
+ const coal=mat('17212c'),grey=mat('394657'),metal=mat('708092'),ivory=mat('ddd6c4'),orange=mat('ff5018'),ice=mat('bffaff',true),amber=mat('ff972e',true),ink=mat('080f19'),white=mat('fff0cf',true)
+ const hemi=new BABYLON.HemisphericLight('sky',new V(-.4,1,-.3),scene)
+ hemi.diffuse=color('c2deff');hemi.groundColor=color('48586e');hemi.intensity=.91
+ const sun=new BABYLON.DirectionalLight('star',new V(-.36,-.48,-1),scene)
+ sun.diffuse=color('ffa56a');sun.intensity=1.85
+ const bounce=new BABYLON.PointLight('bounce',new V(0,4,12),scene)
+ bounce.diffuse=color('ff7e40');bounce.intensity=1.45;bounce.range=22
+ const plane=M.CreatePlane('corona',{width:207,height:86},scene)
+ plane.position.set(0,12,119);plane.material=mat('ffffff',true,'transit.jpg');plane.isPickable=false
+ const floor=M.CreateGround('deck',{width:28,height:28},scene)
+ floor.material=mat('ffffff',false,'deck.jpg');floor.material.specularColor=color('24282b')
+ box(coal,0,9.25,0,29,.5,29)
+ box(coal,0,4.5,-14.25,29,9,.5)
+ for(let s of [-1,1]){
+  box(coal,s*14.25,4.5,0,.5,9,29)
+  for(let j=-3;j<=3;j++){
+   let z=j*4
+   box(grey,s*13.98,4.4,z,.05,7.8,3.94)
+   box(metal,s*13.84,4.6,z-1.9,.32,8.8,.24)
+   for(let y of [.26,8.7])box(ice,s*13.7,y,z,.09,.065,3.4)
+   box(grey,z,4.3,-13.97,3.92,8.4,.08)
+   box(ink,z,8.94,0,.13,.18,28)
+  }
+  box(coal,s*13,4.5,14,2,9,.6)
+  for(let x of [6.8,11.65]){
+   box(ink,s*x,4.5,13.72,.46,8.9,.9)
+   box(metal,s*x,4.5,13.24,.24,8.9,.1)
+   for(let y of [1.25,7.76])box(orange,s*x,y,13.16,.34,.75,.14)
+  }
+  for(let j=0;j<7;j++){
+   let x=s*(1+j*2)
+   box(white,x,7.87,13.35,1.84,.065,.18)
+   box(amber,x,.94,13.37,1.94,.05,.1)
+   box(ice,x,.21,-13.75,1.75,.05,.12)
+  }
+  // exterior radiator fins against the corona
+  for(let i=0;i<19;i++){
+   box(ink,s*(20+i*1.43),1-i*.34,34,1.05,12,.8,-s*.32)
+  }
+  box(ink,s*29,3,33,24,.45,1,-s*.23)
+  box(grey,s*1.45,2.05,-13.76,2.84,4,.46)
+  box(ivory,s*3.15,2.25,-13.54,.47,4.5,.84)
+  box(amber,s*.13,2,-13.49,.048,3.6,.1)
+ }
+ box(ink,0,4.45,-13.56,6.8,.55,.84);box(ice,0,4.4,-13.1,4,.09,.05)
+ for(let y of [.45,8.55])box(coal,0,y,14,28,1.1,1.15)
+ batch()
+ // Compact induction rifle. Local +z is down the barrel.
+ const gun=new TransformNode('Kestrel',scene);gun.parent=camera
+ function tube(m,z,r,l,y=0,x=0,n=10){
+  const t=put(M.CreateCylinder('lathe',{height:l,diameter:r*2,tessellation:n},scene),m,x,y,z)
+  t.rotation.x=Math.PI/2
+ }
+ tube(ink,.66,.041,.35)
+ tube(grey,.843,.048,.11)
+ for(let i=0;i<5;i++)tube(ink,.81+i*.018,.05,.009)
+ tube(amber,.795,.044,.012)
+ box(ink,0,-.045,.405,.144,.178,.59)
+ box(grey,0,.02,.394,.151,.081,.52)
+ box(orange,0,.035,.553,.16,.074,.17)
+ box(ink,0,.075,.42,.074,.012,.39)
+ for(let i=0;i<18;i++)box(metal,0,.082,.24+i*.02,.075,.007,.011)
+ for(let s of [-1,1]){
+  box(ivory,s*.073,.006,.299,.027,.107,.284)
+  box(ivory,s*.066,.057,.299,.032,.032,.284,s*.77)
+  box(coal,s*.073,-.06,.312,.032,.038,.31)
+  box(orange,s*.088,.006,.386,.005,.106,.038)
+  for(let i=0;i<6;i++)box(ink,s*.082,.033,.493+i*.022,.01,.032,.012)
+  for(let i=0;i<3;i++)box(ice,s*.088,.026,.26+i*.018,.005,.014,.012)
+  for(let z of [.187,.335])box(grey,s*.089,-.024,z,.004,.017,.017)
+  box(coal,s*.052,.139,.32,.014,.088,.055)
+  box(metal,s*.044,.186,.32,.016,.034,.055,s*.62)
+  box(ice,s*.052,.14,.291,.006,.03,.003)
+ }
+ box(ink,0,.095,.32,.119,.034,.118)
+ box(coal,0,.2,.32,.078,.012,.055)
+ box(ink,0,.01,.149,.149,.09,.032)
+ box(grey,0,.03,.131,.113,.036,.005)
+ box(ice,0,.03,.127,.085,.009,.004)
+ // off hand and arm
+ tube(coal,.34,.069,.32,-.151,-.112)
+ tube(orange,.448,.072,.024,-.151,-.112)
+ for(let j=0;j<4;j++)box(ink,-.087,-.079,.488+j*.035,.058,.102,.032,-.36)
+ // Separate chamfered sight cap and illuminated serial plate
+ for(let s of [-1,1]){
+  box(metal,s*.054,.114,.289,.012,.015,.006)
+  box(orange,s*.054,.166,.289,.008,.011,.005)
+  for(let i=0;i<4;i++)box(ink,s*.089,.002,.20+i*.014,.005,.045,.007)
+ }
+ box(ink,0,.105,.261,.108,.052,.024)
+ batch(gun)
+ const screen=new BABYLON.DynamicTexture('counter',{width:256,height:96},scene,false)
+ const display=M.CreatePlane('digit',{width:.094,height:.035},scene)
+ display.position.set(0,.106,.248);display.parent=gun
+ display.material=mat('ffffff',true);display.material.diffuseTexture=screen
+ let shown=-1
+ function count(n){
+  if(n===shown)return
+  shown=n
+  const ctx=screen.getContext()
+  ctx.fillStyle='#0c1723';ctx.fillRect(0,0,256,96)
+  ctx.fillStyle=n<7?'#ff5a20':'#9cfbff'
+  ctx.font='bold 30px monospace';ctx.fillText('KR-09',12,44)
+  ctx.fillRect(12,60,3*n,9)
+  ctx.font='bold 84px monospace';ctx.fillText(String(n).padStart(2,'0'),132,77)
+  screen.update()
+ }
+ // Warm glints along the forward glass
+ const glow=new BABYLON.DynamicTexture('glow',128,scene,false)
+ const ctx=glow.getContext(),grad=ctx.createRadialGradient(64,64,0,64,64,64)
+ grad.addColorStop(0,'#ffb450');grad.addColorStop(.13,'#b24a12');grad.addColorStop(.55,'#4c1003');grad.addColorStop(1,'#000')
+ ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);glow.update()
+ const glint=mat('ffffff',true);glint.diffuseTexture=glow;glint.alpha=.46;glint.alphaMode=BABYLON.Engine.ALPHA_ADD
+ for(const [x,y,w,h] of [[5.9,4,12,10],[5.9,4,22,.29],[-2,7.8,9,3],[0,1,19,1.7]]){
+  const b=M.CreatePlane('light',{width:w,height:h},scene);b.material=glint;b.position.set(x,y,12.9);b.isPickable=false
+ }
+ const eject=[]
+ for(let i=0;i<8;i++){
+  const b=M.CreateCylinder('case',{height:.074,diameter:.025,tessellation:7},scene)
+  b.material=orange;b.isPickable=false;b.setEnabled(false)
+  eject.push({b,v:new V(),t:0})
+ }
+ let shell=0
+ function cases(dt,fire){
+  if(fire){
+   const s=eject[shell++%8]
+   gun.computeWorldMatrix(true)
+   s.b.position.copyFrom(V.TransformCoordinates(new V(.05,.042,.4),gun.getWorldMatrix()))
+   s.v.copyFrom(camera.getDirection(new V(1.72,1.8+Math.random(),.35)))
+   s.t=.78;s.b.setEnabled(true)
+  }
+  for(const s of eject)if(s.t>0){
+   s.t-=dt;s.b.position.addInPlace(s.v.scale(dt));s.v.y-=dt*10;s.b.rotation.z+=dt*15
+   if(s.t<=0||s.b.position.y<0)s.b.setEnabled(false)
+  }
+ }
+ const flash=new TransformNode('flash',scene);flash.parent=gun
+ for(let i=0;i<5;i++){
+  const f=box(i?amber:white,0,0,.978,i?.018:.065,i?.187:.067,.16)
+  f.rotation.z=i*1.257
+ }
+ batch(flash);flash.setEnabled(false)
+ for(const b of gun.getChildMeshes())b.renderingGroupId=1
+ return {gun,flash,count,cases}
+}

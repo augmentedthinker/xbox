@@ -1,0 +1,110 @@
+// The Window listens on loopback. Xbox needs a separately reachable game-only URL.
+// No console hosting route has been verified here.
+export function createInput(canvas) {
+  const doc = canvas.ownerDocument;
+  const win = doc.defaultView;
+  const keys = new Set();
+  const edges = new Set();
+  const mouse = new Set();
+  const controller = new AbortController();
+  const options = { signal: controller.signal };
+  let mouseX = 0, mouseY = 0;
+  let padIndex = -1, previous = 0;
+  let focused = true;
+  let lookDeadZone = 0.12, moveDeadZone = 0.15;
+
+  function reset() {
+    keys.clear();
+    mouse.clear();
+    edges.clear();
+    mouseX = mouseY = 0;
+    padIndex = -1;
+    previous = 0;
+  }
+  win.addEventListener('blur', () => { focused = false; reset(); }, options);
+  win.addEventListener('focus', () => { focused = true; }, options);
+  doc.addEventListener('visibilitychange', reset, options);
+  win.addEventListener('keydown', e => {
+    if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey ||
+        e.target?.matches?.('input,textarea,select,[contenteditable=true]')) return;
+    if (!e.repeat && !keys.has(e.code)) edges.add(e.code);
+    keys.add(e.code);
+    if (doc.pointerLockElement === canvas &&
+        ['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)) e.preventDefault();
+  }, options);
+  win.addEventListener('keyup', e => keys.delete(e.code), options);
+  canvas.addEventListener('contextmenu', e => e.preventDefault(), options);
+  canvas.addEventListener('mousedown', e => mouse.add(e.button), options);
+  win.addEventListener('mouseup', e => mouse.delete(e.button), options);
+  doc.addEventListener('pointerlockchange', () => {
+    mouseX = mouseY = 0;
+    if (doc.pointerLockElement !== canvas) mouse.clear();
+  }, options);
+  doc.addEventListener('mousemove', e => {
+    if (doc.pointerLockElement === canvas) {
+      mouseX += e.movementX;
+      mouseY += e.movementY;
+    }
+  }, options);
+
+  function stick(axes, offset, inner, exponent) {
+    const x = axes[offset] || 0, y = axes[offset + 1] || 0;
+    const length = Math.hypot(x, y);
+    if (length <= inner) return [0, 0];
+    const gain = ((Math.min(1, length) - inner) / (1 - inner)) ** exponent / length;
+    return [x * gain, y * gain];
+  }
+
+  function read(dt) {
+    let pad;
+    if (focused && !doc.hidden) {
+      try {
+        const pads = Array.from(win.navigator.getGamepads?.() || [])
+          .filter(p => p && p.connected && p.mapping === 'standard');
+        pad = pads.find(p => p.index === padIndex) ?? pads[0];
+      } catch { /* The browser may restrict gamepad access. Keyboard still works. */ }
+    } else reset();
+    let held = 0;
+    for (let i = 0; i < Math.min(17, pad?.buttons.length || 0); i++) {
+      if (pad.buttons[i]?.pressed || pad.buttons[i]?.value >= 0.5) held |= 1 << i;
+    }
+    // An activation press can expose the controller for the first time. Accept A there.
+    const pressed = held & ~(pad?.index === padIndex ? previous : 0);
+    previous = held;
+    padIndex = pad?.index ?? -1;
+    const axes = pad?.axes ?? [];
+    const [side, forward] = stick(axes, 0, moveDeadZone, 1);
+    const [turn, tilt] = stick(axes, 2, lookDeadZone, 1.65);
+    const x = side + Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
+    const z = -forward + Number(keys.has('KeyW') || keys.has('ArrowUp')) - Number(keys.has('KeyS') || keys.has('ArrowDown'));
+    const length = Math.max(1, Math.hypot(x, z));
+    const seconds = Math.max(0, Math.min(dt, 0.1));
+    const down = i => !!(held & (1 << i));
+    const edge = i => !!(pressed & (1 << i));
+    const frame = {
+      x: x / length, z: z / length,
+      yaw: mouseX * 0.002 + turn * seconds * 3.2,
+      pitch: mouseY * 0.002 + tilt * seconds * 2.3,
+      fire: mouse.has(0) || down(7), aim: mouse.has(2) || down(6),
+      jump: edges.has('Space') || edge(0),
+      crouch: keys.has('KeyC') || keys.has('ControlLeft') || down(1),
+      sprint: keys.has('ShiftLeft') || keys.has('ShiftRight') || down(10),
+      reload: edges.has('KeyR') || edge(2),
+      pause: edges.has('Escape') || edge(9),
+      confirm: edges.has('Enter') || edges.has('NumpadEnter') || edge(0),
+      connected: !!pad
+    };
+    edges.clear();
+    mouseX = mouseY = 0;
+    return frame;
+  }
+
+  return {
+    read, reset,
+    setDeadZones(move, look) {
+      if (Number.isFinite(move)) moveDeadZone = Math.max(0, Math.min(0.9, move));
+      if (Number.isFinite(look)) lookDeadZone = Math.max(0, Math.min(0.9, look));
+    },
+    dispose() { controller.abort(); reset(); }
+  };
+}

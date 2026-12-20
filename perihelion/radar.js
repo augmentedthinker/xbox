@@ -1,0 +1,42 @@
+// Track the flight roots, not each piece of the instanced hull.
+export function createRadar(scene,camera,audio){
+ const B=BABYLON, V=B.Vector3
+ const c=document.getElementById('radar'),g=c.getContext('2d')
+ const shadow=new B.DynamicTexture('shadow',64,scene,false)
+ const ctx=shadow.getContext(),grad=ctx.createRadialGradient(32,32,0,32,32,32)
+ grad.addColorStop(0,'rgba(0,4,11,.77)');grad.addColorStop(1,'rgba(0,4,11,0)')
+ ctx.fillStyle=grad;ctx.fillRect(0,0,64,64);shadow.update()
+ shadow.hasAlpha=true
+ const mat=new B.StandardMaterial('contact',scene)
+ mat.diffuseTexture=shadow;mat.useAlphaFromDiffuseTexture=true;mat.disableLighting=true
+ const pool=Array.from({length:7},()=>{
+  const m=B.MeshBuilder.CreateGround('shade',{width:3,height:2},scene)
+  m.material=mat;m.isPickable=false;m.setEnabled(false);return m
+ })
+ let last=-Infinity
+ scene.onNewMeshAddedObservable.add(m=>{
+  if(!m.name.startsWith('peri_bolt_')||performance.now()-last<95)return
+  last=performance.now()
+  audio.play('enemy',V.Dot(m.position.subtract(camera.position).normalize(),camera.getDirection(V.Right())))
+ })
+ return ()=>{
+  g.clearRect(0,0,200,200)
+  g.fillStyle='#08182999';g.strokeStyle='#bedaff99';g.lineWidth=2
+  g.beginPath();g.arc(100,100,95,0,Math.PI*2);g.fill();g.stroke()
+  g.beginPath();g.arc(100,100,47,0,Math.PI*2);g.stroke()
+  g.fillStyle='#98eaff33';g.beginPath();g.moveTo(100,100);g.arc(100,100,95,-2.3,-.84);g.fill()
+  g.fillStyle='#afffff';g.beginPath();g.moveTo(100,89);g.lineTo(109,109);g.lineTo(91,109);g.fill()
+  const a=Math.cos(camera.rotation.y),b=Math.sin(camera.rotation.y)
+  let i=0
+  for(const n of scene.transformNodes){
+   if(!n.name.startsWith('peri_drone_')||i>=pool.length)continue
+   const p=n.position,x=p.x-camera.position.x,z=p.z-camera.position.z
+   const m=pool[i++];m.setEnabled(true)
+   m.position.set(p.x,.023,p.z);m.scaling.setAll(.84+.11*p.y);m.visibility=1-.09*p.y
+   const scale=Math.min(4.6,86/Math.max(.1,Math.hypot(x,z)))
+   g.fillStyle='#ff7c3e';g.strokeStyle='#fff4cc'
+   g.beginPath();g.arc(100+(x*a-z*b)*scale,100-(z*a+x*b)*scale,6,0,Math.PI*2);g.fill();g.stroke()
+  }
+  for(;i<pool.length;i++)pool[i].setEnabled(false)
+ }
+}
