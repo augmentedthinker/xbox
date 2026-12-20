@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERIHELION • Glasshouse</title>
-<link rel="stylesheet" href="style.css?v=2"><link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=3"><link rel="icon" href="data:,">
 </head>
 <body>
 <canvas id="view" tabindex="0"></canvas>
@@ -17,21 +17,25 @@
  <div id="cross"><i></i></div><div id="marker">×</div>
  <div id="alert"></div><div id="feed"></div>
  <div id="stats">SHIELD　<span id="shield"></span><div class="bar"><b id="charge"></b></div><span id="life"></span>　HULL</div>
- <div id="ammo">KESTREL <em> / 09</em><div><strong id="rounds"></strong> / 30</div></div>
- <div id="hint"></div>
+ <div id="ammo"><span id="weapon">KESTREL</span><div><strong id="rounds"></strong> / <span id="capacity">30</span></div></div>
+ <div id="pickup"></div><div id="hint"></div>
 </section>
 <main id="menu">
-<header><svg viewBox="0 0 72 48" fill="none" stroke="currentColor" stroke-width="3"><circle cx="36" cy="24" r="19"/><ellipse cx="36" cy="24" rx="35" ry="8" transform="rotate(-28 36 24)"/></svg> NEIGHBORHOOD <span> / </span> ORBITAL DIVISION</header>
 <div id="panel">
-<label>GLASSHOUSE　 /　 BUILD 02</label>
+<label>GLASSHOUSE　 /　 03</label>
 <h1>PERIHELION</h1>
-<p id="summary">Survive three waves of station security drones.<br>LB sends a pulse that clears enemy fire and interrupts attacks.</p>
-<button id="go" disabled>INITIALIZING</button>
-<button id="training" disabled>B　 PRACTICE</button>
-<div id="subline">Practice with moving targets that won’t shoot back.</div>
-<aside id="perf"></aside><div id="options"><button id="sens"></button><button id="zone"></button><button id="sound"></button><button id="quality"></button><button id="invert"></button></div>
+<p id="summary" hidden></p>
+<div id="actions">
+<button id="go" disabled>LOADING</button>
+<button id="training" disabled>X　 PRACTICE</button>
 </div>
-<footer><span id="keys"></span><span id="device"></span></footer>
+<div id="options" hidden><button id="sens"></button><button id="zone"></button><button id="sound"></button><button id="quality"></button><button id="invert"></button>
+<p>LS Move　 RS Look　 LT Aim　 RT Fire　 X Reload<br>A Jump　 B Crouch　 L3 Sprint　 LB Pulse　 Y Pause</p>
+<aside id="perf"></aside>
+</div>
+<div id="message" role="status"></div>
+</div>
+<footer><button id="settings">LB　 SETTINGS</button><button id="display">RB　 FULLSCREEN</button></footer>
 </main>
-<script src="babylon.js"></script><script type="module" src="game.js?v=2"></script>
+<script src="babylon.js"></script><script type="module" src="game.js?v=3"></script>
 </body></html>

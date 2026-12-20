@@ -20,7 +20,7 @@ export function createRadar(scene,camera,audio){
   audio.play('enemy',V.Dot(m.position.subtract(camera.position).normalize(),camera.getDirection(V.Right())))
  })
  let since=.05
- return dt=>{
+ function draw(dt, drops=[]){
   since+=dt
   if(since<.032)return
   since=0
@@ -41,6 +41,14 @@ export function createRadar(scene,camera,audio){
    g.fillStyle='#ff7c3e';g.strokeStyle='#fff4cc'
    g.beginPath();g.arc(100+(x*a-z*b)*scale,100-(z*a+x*b)*scale,6,0,Math.PI*2);g.fill();g.stroke()
   }
+  for(const pos of drops){
+   const x=pos.x-camera.position.x,z=pos.z-camera.position.z
+   const scale=Math.min(4.6,86/Math.max(.1,Math.hypot(x,z)))
+   g.save();g.translate(100+(x*a-z*b)*scale,100-(z*a+x*b)*scale)
+   g.rotate(Math.PI/4);g.fillStyle='#44ffb4';g.fillRect(-7,-7,14,14);g.restore()
+  }
   for(;i<pool.length;i++)pool[i].setEnabled(false)
  }
+ draw.clear=()=>pool.forEach(m=>m.setEnabled(false))
+ return draw
 }

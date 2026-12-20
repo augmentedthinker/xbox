@@ -120,15 +120,15 @@ export function build(scene,camera){
  const display=M.CreatePlane('digit',{width:.094,height:.035},scene)
  display.position.set(0,.106,.248);display.parent=gun
  display.material=mat('ffffff',true);display.material.diffuseTexture=screen
- let shown=-1
+ let shown=-1,model="KR-09",accent="#9cfbff",capacity=30
  function count(n){
   if(n===shown)return
   shown=n
   const ctx=screen.getContext()
   ctx.fillStyle='#0c1723';ctx.fillRect(0,0,256,96)
-  ctx.fillStyle=n<7?'#ff5a20':'#9cfbff'
-  ctx.font='bold 30px monospace';ctx.fillText('KR-09',12,44)
-  ctx.fillRect(12,60,3*n,9)
+  ctx.fillStyle=n<7?'#ff5a20':accent
+  ctx.font='bold 30px monospace';ctx.fillText(model,12,44)
+  ctx.fillRect(12,60,90*n/capacity,9)
   ctx.font='bold 84px monospace';ctx.fillText(String(n).padStart(2,'0'),132,77)
   screen.update()
  }
@@ -168,11 +168,32 @@ export function build(scene,camera){
  }
  batch(flash);flash.setEnabled(false)
  for(const b of gun.getChildMeshes())b.renderingGroupId=1
- // A single short-lived tracer, reused for every shot.
+ // Expand the receiver with energized side rails as cores are collected.
+ const stripe=mat('52ffbf',true)
+ const rails=[]
+ for(let i=0;i<3;i++){
+  const part=new TransformNode('upgrade',scene);part.parent=gun
+  for(let side of [-1,1]){
+   const x=side*(.093+i*.017),y=.012-i*.032
+   box(grey,x,y,.47,.031,.032,.55+i*.045)
+   box(stripe,x,y+.015,.47,.019,.007,.51+i*.045)
+   box(stripe,x,y,.19-i*.02,.022,.022,.012)
+  }
+  batch(part)
+  for(const b of part.getChildMeshes())b.renderingGroupId=1
+  part.setEnabled(false);rails.push(part)
+ }
  const line=M.CreateBox('tracer',{width:.012,height:.012,depth:1},scene)
  const beam=mat('c3f7ff',true)
  line.material=beam;line.isPickable=false;line.setEnabled(false)
- function trace(end){
+ const lines=[line,...Array.from({length:4},()=>line.clone('ray'))]
+ function tune(level,w){
+  model=w.tag;accent=w.color;capacity=w.capacity;shown=-1
+  rails.forEach((part,i)=>part.setEnabled(i<level))
+  stripe.emissiveColor=beam.emissiveColor=C.FromHexString(w.color)
+ }
+ function trace(end,slot=0){
+  const line=lines[slot]
   gun.computeWorldMatrix(true)
   const muzzle=V.TransformCoordinates(new V(0,0,.97),gun.getWorldMatrix())
   const d=end.subtract(muzzle)
@@ -188,11 +209,11 @@ export function build(scene,camera){
   bounce.intensity=1.42+strength+.09*Math.sin(t*.7)
   glint.alpha=.38+strength*.6+.055*Math.sin(t*.7)
   beam.alpha=Math.min(.84,Math.max(0,kick-.48)*1.5)
-  if(kick<=.48)line.setEnabled(false)
+  if(kick<=.48)for(const ray of lines)ray.setEnabled(false)
  }
  function resetFX(){
   for(const s of eject){s.b.setEnabled(false);s.t=0}
-  line.setEnabled(false)
+  for(const ray of lines)ray.setEnabled(false)
  }
- return {gun,flash,count,cases,trace,light,resetFX}
+ return {tune,gun,flash,count,cases,trace,light,resetFX}
 }

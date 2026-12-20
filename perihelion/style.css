@@ -57,3 +57,15 @@ button:hover,button:focus-visible{color:#ff9b66}
 #clock{font-variant-numeric:tabular-nums}
 #hud #alert{white-space:nowrap}
 @media(max-height:540px){#panel{transform:translateY(-47%)}#options{margin-top:1vh}#subline{margin-top:.5em}#ability{bottom:25%}#perf{display:none}}
+[hidden]{display:none!important}
+#panel{transform:translateY(-50%)}
+h1{margin-bottom:.4em}
+#go{min-width:13em}
+footer{justify-content:flex-start;gap:2.3em;bottom:8%;font-size:.96em}
+footer button{padding:.8em 0;color:#d8e4f1}
+#options{max-width:48em;font-size:1em}
+#options p{flex-basis:100%;font-size:1em;line-height:2;color:#cbe0f0;margin:0}
+#message{max-width:32em;color:#ffbf93;position:absolute;top:105%}
+#pickup{left:50%;bottom:17%;transform:translateX(-50%);color:#6fffc6;font-size:1em;white-space:nowrap}
+#weapon{color:var(--accent,white)}
+#menu:has(#options:not([hidden])){background:linear-gradient(90deg,#030910fa,#061426df 57%,#02081566)}

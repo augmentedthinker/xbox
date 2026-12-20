@@ -25,7 +25,7 @@ const SOUND_NAMES = new Set([
   'start',
   'win',
   'lose',
-  'enemy', 'pulse',
+  'enemy', 'pulse', 'upgrade',
 ]);
 
 function clamp(v, lo, hi) {
@@ -1103,6 +1103,13 @@ export function createAudio() {
       }
     },
 
+    upgrade(pan) {
+      const out=makeVoiceOut(pan,.33), now=ctx.currentTime;
+      [440,660,880,1320].forEach((freq,i)=>playTone(out,{
+        type:'sine',start:now+i*.068,dur:.28,freq,endFreq:freq,
+        gain:.31,attack:.004,hold:.05,filterType:'lowpass',filterFreq:3300,filterEndFreq:1800,q:1
+      }));
+    },
     pulse(pan) {
       const t = ctx.currentTime;
       const out = makeVoiceOut(pan, .44);

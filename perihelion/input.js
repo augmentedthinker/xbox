@@ -30,7 +30,7 @@ export function createInput(canvas) {
     if (!e.repeat && !keys.has(e.code)) edges.add(e.code);
     keys.add(e.code);
     if (doc.pointerLockElement === canvas &&
-        ['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)) e.preventDefault();
+        ['Space','Tab','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)) e.preventDefault();
   }, options);
   win.addEventListener('keyup', e => keys.delete(e.code), options);
   canvas.addEventListener('contextmenu', e => e.preventDefault(), options);
@@ -90,13 +90,13 @@ export function createInput(canvas) {
       crouch: keys.has('KeyC') || keys.has('ControlLeft') || down(1),
       sprint: keys.has('ShiftLeft') || keys.has('ShiftRight') || down(10),
       reload: edges.has('KeyR') || edge(2),
-      pause: edges.has('Escape') || edge(9),
-      confirm: edges.has('Enter') || edges.has('NumpadEnter') || edge(0),
+      pause: edges.has('Tab') || edge(3),
+      heldMenu: held & 61,
+      confirm: edge(0),
       connected: !!pad,
       padLook: !!(turn || tilt) && !mouseX && !mouseY,
       padEdges: pressed,
       pulse: edge(4) || edges.has('KeyQ'),
-      practice: edge(1) || edges.has('KeyP')
     };
     edges.clear();
     mouseX = mouseY = 0;
