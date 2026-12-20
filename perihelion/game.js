@@ -1,11 +1,11 @@
-import {soundtrack} from './music.js?v=4'
-import {createCores,weapons} from './cores.js?v=4'
-import {createRadar} from './radar.js?v=4'
-import {build} from './world.js?v=4'
-import {detail} from './details.js?v=4'
-import {createCombat} from './combat.js?v=4'
-import {createInput} from './input.js?v=4'
-import {createAudio} from './audio.js?v=4'
+import {soundtrack} from './music.js?v=5'
+import {createCores,weapons} from './cores.js?v=5'
+import {createRadar} from './radar.js?v=5'
+import {build} from './world.js?v=5'
+import {detail} from './details.js?v=5'
+import {createCombat} from './combat.js?v=5'
+import {createInput} from './input.js?v=5'
+import {createAudio} from './audio.js?v=5'
 const $=id=>document.getElementById(id), B=BABYLON,V=B.Vector3,canvas=$('view')
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const two=n=>String(Math.floor(n)).padStart(2,'0')
@@ -27,7 +27,7 @@ const track=soundtrack(scene)
 const combat=createCombat(scene),cores=createCores(scene)
 let tier=0,defeated=0
 const radar=createRadar(scene,camera,audio);count(30)
-let mode='boot',pad=false,menuAge=0,elapsed=0,hp,shield,ammo,y,vy,height,stride,stepAt,ads,kick,load,cool,hit,hurt,lastDamage,wave,announcement,shots,hits,kills,velocity=new V()
+let mode='boot',pad=false,elapsed=0,hp,shield,ammo,y,vy,height,stride,stepAt,ads,kick,load,cool,hit,hurt,lastDamage,wave,announcement,shots,hits,kills,velocity=new V()
 let practice=false, pulseWait=0, signalTime=0, threat=null, focus=null, streak=0, lastKill=-10, peak=0
 let fps=0,frames=0,sampleTime=0,slowFrames=0,cap=Infinity
 function measure(seconds){
@@ -75,7 +75,7 @@ function option(id,delta=1){
  preferences()
 }
 for(const k of ['sens','zone','sound','quality','invert','music','react'])$(k).onclick=e=>{option(k,k==='sens'&&e.clientX<e.target.getBoundingClientRect().left+e.target.offsetWidth/2?-1:1);e.target.blur()}
-let optionsOpen=false,fsBusy=false,armed=true
+let optionsOpen=false,fsBusy=false
 function settingsPanel(show){
  optionsOpen=show
  $('options').hidden=!show
@@ -106,11 +106,11 @@ $('display').onclick=fullscreen
 displayLabel()
 $('settings').onclick=()=>settingsPanel(!optionsOpen)
 function gameMenu(next){
- mode=next;menuAge=0;track.pause()
+ mode=next;track.pause()
  $('menu').hidden=false;$('hud').hidden=true;$('veil').style.boxShadow=''
  $('go').disabled=$('training').disabled=false
  txt('perf',fps?fps+' FPS　/　'+engine.getRenderWidth()+' PX':'')
- if(document.pointerLockElement===canvas)document.exitPointerLock()
+ if(document.pointerLockElement===canvas&&!(next==='pause'&&pad))document.exitPointerLock()
  if(next==='title'){
   practice=false;track.update(.1,0)
   combat.clear();cores.clear();resetFX();gun.setEnabled(false)
@@ -142,7 +142,7 @@ function start(mouse=false,switchMode=false){
   audio.play('start')
  }
  mode='play';$('menu').hidden=true;$('hud').hidden=false
- canvas.focus({preventScroll:true})
+ if(document.activeElement!==canvas)canvas.focus({preventScroll:true})
  if(mouse)lock()
 }
 function lock(){try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{}}
@@ -156,6 +156,7 @@ canvas.onclick=()=>{if(mode==='play'&&!document.pointerLockElement){audio.unlock
 addEventListener('keydown',e=>{
  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||mode==='boot')return
  if(mode==='play')return
+ if(mode==='pause'&&e.code==='Tab'&&!optionsOpen){e.preventDefault();return}
  if(e.code==='KeyF')fullscreen()
  if(e.code==='KeyO')settingsPanel(!optionsOpen)
  if(optionsOpen){
@@ -170,7 +171,7 @@ addEventListener('keydown',e=>{
 })
 function suspend(){
  if(mode==='play')gameMenu('pause')
- armed=false
+
 }
 addEventListener('blur',suspend)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()})
@@ -300,7 +301,7 @@ function tick(dt,c){
  camera.getViewMatrix(true)
  if(c.fire&&cool<=0&&!load)shoot()
  const music=track.update(dt,[0,.36,1][settings.react])
- light(elapsed,Math.max(1,wave),kick,music)
+ light(elapsed,Math.max(1,wave),kick,music,Math.max(0,pulseWait-8.2)*.8)
  flash.setEnabled(kick>.66);count(ammo);cases(dt,kick===1)
  const tilt=Math.sin(load/1.36*Math.PI),hip=1-ads
  gun.position.set(hip*(.226+Math.cos(stride*.8)*moving*.008)-tilt*.08,-.162-hip*.081-tilt*.095+bob*.009*hip+Math.sin(elapsed*2)*.002,.162-kick*.034-ads*.015)
@@ -345,7 +346,7 @@ function tick(dt,c){
  if(hurt<=0)$('veil').style.boxShadow=''
  txt('alert',announcement>0?(practice?'PRACTICE　':'WAVE　')+two(wave):kills===4&&wave===1||kills===9&&wave===2?'SECTOR CLEAR':'')
  txt('feed',load?'RELOADING':ammo<7?(pad?'X':'R')+'　RELOAD':'')
- txt('hint',track.prompt?track.prompt:!pad&&!document.pointerLockElement?'CLICK TO CAPTURE MOUSE':elapsed<6?(pad?'LT  AIM　 RT  FIRE　 X  RELOAD　 Y  PAUSE':'MOUSE  FIRE / AIM　 R  RELOAD　 TAB  PAUSE'):elapsed<11?(practice?'NO RETURN FIRE　 /　 PAUSE TO EXIT':(pad?'LB':'Q')+'　 PULSE TO BLOCK INCOMING FIRE'):'')
+ txt('hint',track.prompt?track.prompt:!pad&&!document.pointerLockElement?'CLICK TO CAPTURE MOUSE':elapsed<6?(pad?'LT  AIM　 RT  FIRE　 X  RELOAD　 ↓  PAUSE':'MOUSE  FIRE / AIM　 R  RELOAD　 TAB  PAUSE'):elapsed<11?(practice?'NO RETURN FIRE　 /　 PAUSE TO EXIT':(pad?'LB':'Q')+'　 PULSE TO BLOCK INCOMING FIRE'):'')
  if(!hp||state.won){audio.play(hp?'win':'lose');gameMenu(hp?'won':'lost')}
 }
 gun.setEnabled(false)
@@ -356,14 +357,13 @@ scene.executeWhenReady(()=>{
   measure(seconds)
   const dt=Math.min(seconds,.1),c=input.read(dt)
   const disconnected=pad&&!c.connected;pad=c.connected
-  if(!armed&&document.hasFocus()&&!document.hidden&&!c.heldMenu)armed=true
-  const edge=armed?c.padEdges:0
+  const edge=c.padEdges
   if(mode==='play'){
    if(disconnected)suspend()
-   else if(armed&&c.pause)gameMenu('pause')
+   else if(c.pause)gameMenu('pause')
    else tick(dt,c)
   }else{
-   menuAge+=dt
+
    if(mode==='title'){
     light(performance.now()*.001,1,0)
     camera.position.set(4,1.55,-7)
@@ -380,11 +380,11 @@ scene.executeWhenReady(()=>{
     if(edge&2048)option('music')
     if(edge&1024)option('react')
     if(edge&1)option('quality')
-   }else if(armed&&(mode==='title'||menuAge>.2)){
+   }else{
     if(edge&16)settingsPanel(true)
     else if(edge&32)fullscreen()
     else if(edge&4)secondary()
-    else if(c.confirm||mode==='pause'&&(edge&8))start()
+    else if(c.confirm||mode==='pause'&&c.pause)start(!pad&&c.pause)
    }
   }
   scene.render()

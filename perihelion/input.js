@@ -1,5 +1,3 @@
-// The Window listens on loopback. Xbox needs a separately reachable game-only URL.
-// No console hosting route has been verified here.
 export function createInput(canvas) {
   const doc = canvas.ownerDocument;
   const win = doc.defaultView;
@@ -10,19 +8,22 @@ export function createInput(canvas) {
   const options = { signal: controller.signal };
   let mouseX = 0, mouseY = 0;
   let padIndex = -1, previous = 0;
-  let focused = true;
+  // Keep the last sampled buttons through focus changes. A held button
+  // must not turn into a fresh press just because Edge hid the page.
+  let interrupted = false;
   let lookDeadZone = 0.12, moveDeadZone = 0.15;
 
-  function reset() {
+  function clearDesktop() {
     keys.clear();
     mouse.clear();
     edges.clear();
     mouseX = mouseY = 0;
-    padIndex = -1;
-    previous = 0;
   }
-  win.addEventListener('blur', () => { focused = false; reset(); }, options);
-  win.addEventListener('focus', () => { focused = true; }, options);
+  function reset() {
+    clearDesktop();
+    interrupted = true;
+  }
+  win.addEventListener('blur', reset, options);
   doc.addEventListener('visibilitychange', reset, options);
   win.addEventListener('keydown', e => {
     if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey ||
@@ -57,7 +58,7 @@ export function createInput(canvas) {
 
   function read(dt) {
     let pad;
-    if (focused && !doc.hidden) {
+    if (!doc.hidden && (!interrupted || doc.hasFocus())) {
       try {
         const pads = Array.from(win.navigator.getGamepads?.() || [])
           .filter(p => p && p.connected && p.mapping === 'standard');
@@ -69,9 +70,15 @@ export function createInput(canvas) {
       if (pad.buttons[i]?.pressed || pad.buttons[i]?.value >= 0.5) held |= 1 << i;
     }
     // An activation press can expose the controller for the first time. Accept A there.
-    const pressed = held & ~(pad?.index === padIndex ? previous : 0);
-    previous = held;
-    padIndex = pad?.index ?? -1;
+    let pressed = 0;
+    if (pad) {
+      pressed = held & ~(interrupted || pad.index === padIndex ? previous : 0);
+      previous = held;
+      padIndex = pad.index;
+      interrupted = false;
+    } else if (padIndex >= 0) {
+      interrupted = true;
+    }
     const axes = pad?.axes ?? [];
     const [side, forward] = stick(axes, 0, moveDeadZone, 1);
     const [turn, tilt] = stick(axes, 2, lookDeadZone, 1.65);
@@ -90,8 +97,7 @@ export function createInput(canvas) {
       crouch: keys.has('KeyC') || keys.has('ControlLeft') || down(1),
       sprint: keys.has('ShiftLeft') || keys.has('ShiftRight') || down(10),
       reload: edges.has('KeyR') || edge(2),
-      pause: edges.has('Tab') || edge(3),
-      heldMenu: held & 61,
+      pause: edges.has('Tab') || edge(13) || edge(3),
       confirm: edge(0),
       connected: !!pad,
       padLook: !!(turn || tilt) && !mouseX && !mouseY,

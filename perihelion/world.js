@@ -202,17 +202,24 @@ export function build(scene,camera){
   line.scaling.z=d.length()*.92
   line.lookAt(end);line.setEnabled(true)
  }
- function light(t,w,kick,music){
-  // Slight orbital movement and stronger amber bounce as the shutters open.
+ function light(t,w,kick,music,burst=0){
+  // Dark adaptation between hits. Keep silhouettes readable without audio.
+  const pulse=music?.pulse??0,level=music?.level??0,air=music?.air??0
+  const violet=music?.tint??.48
+  const wash=Math.min(1,.65*pulse+.13*level+burst+(music&&!music.gain?.17:0))
   plane.position.x=2.1*Math.sin(t*.056)
-  const strength=(w-1)*.16
-  bounce.intensity=1.42+strength+.09*Math.sin(t*.7)
-  glint.alpha=.38+strength*.6+.055*Math.sin(t*.7)
-  if(music){
-   bounce.intensity+=.74*music.bass+.38*music.level
-   glint.alpha+=.24*music.mid+.14*music.hit
-  }
-  sun.intensity=1.85+.49*(music?.bass||0)
+  plane.material.emissiveColor.set(.42+.46*wash,.19+.43*wash,.67+.33*wash)
+  hemi.diffuse.set(.32+.48*violet,.25+.45*(1-violet),1)
+  hemi.groundColor.set(.16,.08,.41)
+  hemi.intensity=.23+.96*wash
+  bounce.diffuse.set(.85-.71*violet,.1+.58*violet,1)
+  bounce.range=29
+  bounce.intensity=.14+1.95*wash+.2*air
+  sun.diffuse.set(.72,.24+.38*air,.92)
+  sun.intensity=.21+1.07*wash
+  glint.alpha=.11+.32*pulse+.15*level
+  ice.emissiveColor.set(.03+.14*air,.37+.56*wash,.74+.26*wash)
+  white.emissiveColor.set(.31+.56*wash,.12+.48*wash,.7+.3*wash)
   beam.alpha=Math.min(.84,Math.max(0,kick-.48)*1.5)
   if(kick<=.48)for(const ray of lines)ray.setEnabled(false)
  }
