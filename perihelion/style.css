@@ -71,3 +71,8 @@ footer button{padding:.8em 0;color:#d8e4f1}
 #menu:has(#options:not([hidden])){background:linear-gradient(90deg,#030910fa,#061426df 57%,#02081566)}
 
 #reconnect{top:43%;left:50%;transform:translate(-50%,-50%);max-width:77%;padding:1em 1.4em;background:#050b1aeb;color:#eef8ff;text-align:center;line-height:1.65;letter-spacing:.04em}
+#bay{display:inline-block;font-size:.86em;margin-bottom:.36em}
+#gate,#regent{left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#gate{top:15%;font-size:1.15em;background:#031621df;padding:.6em 1.2em;color:#6bffba;border-bottom:2px solid}
+#regent{top:30%;width:24%;height:6px;background:#230a26}
+#regent b{display:block;height:100%;background:#ff8265}

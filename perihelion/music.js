@@ -50,7 +50,8 @@ export function soundtrack(scene){
   if(!enabled)song.pause()
   else if(wants)play()
  }
- function update(dt,amount){
+ function update(dt,amount,zone=0){
+  frame.zone=zone
   const t=song.currentTime
   const on=enabled&&!song.paused&&song.readyState>=2&&amount>0
   const n=Math.min(power.length-2,Math.floor(t*score.fps)),frac=unit(t*score.fps-n)
@@ -97,11 +98,11 @@ function makeField(scene){
  m.disableDepthWrite=true
  mesh.material=m;mesh.isPickable=false;mesh.alwaysSelectAsActiveMesh=true
  const positions=new Float32Array(1800*12),colors=new Float32Array(1800*16)
- let count=0,first=true
+ let count=0,first=true,hot=false
  function point(x,y,z,r,g,b){
   const i=count++
   positions[i*3]=x;positions[i*3+1]=y;positions[i*3+2]=z
-  colors[i*4]=r;colors[i*4+1]=g;colors[i*4+2]=b;colors[i*4+3]=1
+  colors[i*4]=hot?b:r;colors[i*4+1]=hot?(.31*r+.65*g):g;colors[i*4+2]=hot?.045*b:b;colors[i*4+3]=1
  }
  const sky=scene.getMeshByName('corona')
  const amber=scene.getMaterialByName('mat_peri_emit_amber')
@@ -109,6 +110,7 @@ function makeField(scene){
  const floor=scene.getMaterialByName('mat_peri_floor_bone')
  const indices=[]
  function render(s,t,on){
+  hot=s.zone===2
   mesh.setEnabled(on)
   const pulse=s.pulse
   amber.emissiveColor.set(.32+.68*pulse,.04+.11*s.mid,.34+.57*pulse)
@@ -128,7 +130,7 @@ function makeField(scene){
    const wave=.5+.5*Math.sin(a*11+t*1.7+Math.sin(a*5-t))
    const extent=.6+level*3+bass*3+f*(2+wave*7)+pulse*(3+wave*4)
    const r=radius+(outer?extent:-.04)
-   const q=outer?0:(.19+.51*f+.22*level+.45*pulse)
+   const q=outer||s.zone?0:(.19+.51*f+.22*level+.45*pulse)
    point(x0+cs*r,y0+sn*r,118.96,q*(.53+.46*s.tint),q*(.12+.42*mid),q*(1-.44*s.tint))
   }
   for(let i=0;i<192;i++){
@@ -139,7 +141,7 @@ function makeField(scene){
    const sweep=Math.pow(.5+.5*Math.cos(i*.33-t*4),5)
    const a=.06+.67*v+.36*pulse*sweep
    const x=side*4.6,w=side*(.25+v*2.4+sweep*mid*1.6+pulse*.45)
-   const hue=.5+.5*Math.sin(i*.24+side*1.7+t*.8)
+   const hue=s.zone===1?.02:s.zone===2?.95:.5+.5*Math.sin(i*.24+side*1.7+t*.8)
    const red=a*(.03+.96*hue),green=a*(.06+.83*(1-hue))
    for(const y of [.032,8.1]){
     point(x,y,z,red,green,a);point(x+w,y,z,red,green,a)
@@ -147,7 +149,7 @@ function makeField(scene){
    }
    point(x,.033,z+.14,red*.52,green*.52,a*.54);point(x+w,.033,z+.14,red*.52,green*.52,a*.54)
    point(x+w*1.6,.033,z+.69,0,0,0);point(x,.033,z+.69,0,0,0)
-   const xx=side*(.22+i*.369),h=.12+v*.66
+   const xx=side*(.22+i*.369),h=s.zone&&(i<8||s.zone===3)?0:.12+v*.66
    point(xx,.13,13.32,red,green,a);point(xx+side*.22,.13,13.32,red,green,a)
    point(xx+side*.22,.13+h,13.32,red,green,a);point(xx,.13+h,13.32,red,green,a)
    // Side wall strips rise with each band.
@@ -161,7 +163,7 @@ function makeField(scene){
    const z=-9+i*6, x=side*10.9
    const phase=i*1.45+t*.81+side*.5
    const cx=side*(5.5+3.6*Math.sin(phase)),cz=z+2.5*Math.cos(phase*.72)
-   const f=.5+.5*Math.cos(t*.55+i*1.9+side*1.6)
+   const f=s.zone===1?.02:s.zone===2?.95:.5+.5*Math.cos(t*.55+i*1.9+side*1.6)
    const strength=.10*s.gain+.39*bands[3+i*7]+.36*pulse+.2*level
    const r=(.03+.97*f)*strength,g=(.06+.8*(1-f))*strength,b=strength
    const size=1.15+.74*mid+1.2*pulse

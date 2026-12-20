@@ -1,21 +1,21 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERIHELION • Glasshouse</title>
-<link rel="stylesheet" href="style.css?v=6"><link rel="icon" href="data:,">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERIHELION • Four Sectors</title>
+<link rel="stylesheet" href="style.css?v=7"><link rel="icon" href="data:,">
 </head>
 <body>
 <canvas id="view" tabindex="0"></canvas>
 <div id="veil"></div>
 <section id="hud" hidden>
  <canvas id="radar" width="200" height="200"></canvas>
- <div id="mission"><strong id="wave"></strong><br><span id="tally"></span></div>
+ <div id="mission"><span id="bay"></span><br><strong id="wave"></strong><br><span id="tally"></span></div>
  <div id="clock"></div>
  <div id="incoming"></div><div id="signal"></div><div id="scan"></div>
  <div id="pulseRing"></div><div id="ability"><span id="pulseKey"></span><i></i></div>
  <div id="target"></div><div id="reloadBar"><b></b></div>
  <div id="cross"><i></i></div><div id="marker">×</div>
- <div id="alert"></div><div id="feed"></div>
+ <div id="gate" hidden></div><div id="regent" hidden><b></b></div><div id="alert"></div><div id="feed"></div>
  <div id="stats">SHIELD　<span id="shield"></span><div class="bar"><b id="charge"></b></div><span id="life"></span>　HULL</div>
  <div id="ammo"><span id="weapon">KESTREL</span><div><strong id="rounds"></strong> / <span id="capacity">30</span></div></div>
  <div id="pickup"></div><div id="hint"></div>
@@ -23,7 +23,7 @@
 </section>
 <main id="menu">
 <div id="panel">
-<label>GLASSHOUSE　 /　 06</label>
+<label id="edition">FOUR SECTORS　 /　 07</label>
 <h1>PERIHELION</h1>
 <p id="summary" hidden></p>
 <div id="actions">
@@ -38,5 +38,5 @@
 </div>
 <footer><button id="settings">LB　 SETTINGS</button><button id="display">F　 FULLSCREEN</button></footer>
 </main>
-<script src="babylon.js"></script><script type="module" src="game.js?v=6"></script>
+<script src="babylon.js"></script><script type="module" src="game.js?v=7"></script>
 </body></html>

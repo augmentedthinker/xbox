@@ -1,3 +1,4 @@
+import {wallDistance} from './rooms.js?v=7'
 // PERIHELION • 01 / Glasshouse — Combat System (Carbon · Vault)
 // Wave director, procedural solar-observatory drones, dodgeable plasma bolts,
 // controller-first hitscan bullet magnetism, and low-draw-call instanced FX.
@@ -6,14 +7,13 @@ export function createCombat(scene) {
   const B = globalThis.BABYLON;
   if (!B) throw new Error("BABYLON global is required before createCombat(scene).");
 
-  // Wave roster: 4 + 5 + 7 = 16 total hostiles (within 12–18 brief budget).
-  // Types: "scout" (3 HP), "striker" (3 HP), "warden" (4 HP) -> ~3.19 hits/kill avg.
-  const WAVE_PLANS = [
-    ["scout", "scout", "scout", "scout"],
-    ["scout", "striker", "warden", "striker", "scout"],
-    ["striker", "scout", "warden", "striker", "warden", "scout", "striker"],
-  ];
-  const TOTAL_HOSTILES = WAVE_PLANS.reduce((sum, w) => sum + w.length, 0);
+  const routes = [
+    ['ssss','stwts','tswtwst'],
+    ['ststs','wttssw','ttwswtt'],
+    ['stwtts','wsttswt','twwttwt'],
+    ['wtstwt','wtwtwtw','tsrst']
+  ].map(bay=>bay.map(row=>Array.from(row,c=>({s:'scout',t:'striker',w:'warden',r:'regent'})[c])))
+  let level=0, WAVE_PLANS=routes[0], TOTAL_HOSTILES=16
 
   // Observatory safe flight volume (walls at ±14, floor 0, ceiling 9).
   const BOUNDS = { minX: -11.8, maxX: 11.8, minZ: -11.6, maxZ: 11.4, minY: 1.55, maxY: 6.1 };
@@ -552,19 +552,31 @@ export function createCombat(scene) {
 
     for (let i = 0; i < plan.length; i++) {
       const type = plan[i];
-      const spec = ARCHETYPES[type];
+      const boss=type==='regent'
+      const base=ARCHETYPES[boss?'warden':type]
+      const spec={...base,hp:base.hp+Math.ceil(level*.6),boltSpeed:base.boltSpeed*(1+.047*level),
+        cooldownMin:base.cooldownMin-.1*level,cooldownMax:base.cooldownMax-.13*level,
+        speed:base.speed*(1+.085*level)}
+      if(boss)Object.assign(spec,{hp:88,hitRadius:1.9,visualRadius:1.55,weaveX:6,weaveY:1.45,
+        speed:4.3,cooldownMin:.84,cooldownMax:1.04,telegraphDur:.54,boltDamage:17})
       const anchor = computeWaveAnchor(i, plan.length, waveNum, playerPos);
+      if(level>0){
+        anchor.y=Math.max(3.3,anchor.y+.48*level)
+        if(level===1)anchor.x=clamp(anchor.x*1.2,-11,11)
+        if(level>=2&&waveNum>1&&i%3===0&&playerPos.z>-6)anchor.z=-9
+        if(boss)anchor.set(0,5.1,7)
+      }
       const id = nextId++;
 
       const root = new B.TransformNode("peri_drone_" + id, scene);
       root.position.copyFrom(anchor);
       root.scaling.setAll(0.28);
 
-      const hull = tplHull[type].createInstance("peri_hull_" + id);
+      const hull = tplHull[boss?"warden":type].createInstance("peri_hull_" + id);
       configureNonInteractive(hull);
       hull.parent = root;
 
-      const ring = tplRing[type].createInstance("peri_ring_" + id);
+      const ring = tplRing[boss?"warden":type].createInstance("peri_ring_" + id);
       configureNonInteractive(ring);
       ring.parent = root;
 
@@ -582,6 +594,13 @@ export function createCombat(scene) {
       telegraph.parent = root;
       telegraph.position.set(0, 0, spec.coreZ + 0.14);
 
+      if(boss){
+        for(let j=0;j<3;j++){
+          const crown=B.MeshBuilder.CreateTorus("crown",{diameter:1.47+j*.18,thickness:.033,tessellation:40},scene)
+          crown.material=j===1?matCoreCharge:matCoreWarden
+          crown.parent=root;crown.rotation.x=Math.PI*.5;crown.rotation.y=(j-1)*.8
+        }
+      }
       // Face player on arrival
       const lookTarget = new B.Vector3(playerPos.x, anchor.y - 0.2, playerPos.z);
       root.lookAt(lookTarget);
@@ -658,11 +677,15 @@ export function createCombat(scene) {
   }
 
   let practice = false;
-  function reset(training = false) {
+  function reset(training = false, sector=0) {
+    level=sector
+    WAVE_PLANS=routes[level]
+    TOTAL_HOSTILES=WAVE_PLANS.reduce((n,w)=>n+w.length,0)
+    playerVel.setAll(0)
     practice = training;
     prevPlayerPos = null;
     clear();
-    rngState = 0x67a55b01;
+    rngState = 0x67a55b01 + level;
     active = true;
     wave = 1;
     kills = 0;
@@ -703,14 +726,14 @@ export function createCombat(scene) {
     const baseDir = toPlayer.scale(1 / dist);
     const muzzlePos = muzzle.add(baseDir.scale(d.spec.coreZ + 0.22));
 
-    if (d.type === "warden") {
+    if (d.type === "warden"||d.type==="regent") {
       // 3-bolt horizontal fan with generous dodge lanes (~13.5 deg spacing)
       const up = B.Vector3.Up();
       let right = B.Vector3.Cross(up, baseDir);
       if (right.lengthSquared() < 1e-4) right = new B.Vector3(1, 0, 0);
       else right.normalize();
 
-      const angles = [-0.235, 0, 0.235];
+      const angles = d.type==="regent"?(d.hp<44?[-.48,-.32,-.16,0,.16,.32,.48]:[-.4,-.2,0,.2,.4]):[-0.235, 0, 0.235];
       for (const a of angles) {
         const ca = Math.cos(a);
         const sa = Math.sin(a);
@@ -766,7 +789,8 @@ export function createCombat(scene) {
     const hit = music?.hit || 0;
     matCoreIce.emissiveColor.set(.42+.41*hit, .9-.27*bass, 1);
     matCoreWarden.emissiveColor.set(.62+.32*air, .95-.29*hit, 1);
-    const stateOut = () => ({ wave, kills, total: TOTAL_HOSTILES, won });
+    const stateOut = () => ({ wave, kills, total: TOTAL_HOSTILES, won, between:!won&&waveDelayTimer>0,
+      boss:drones.find(d=>d.type==='regent')?.hp||0 });
     if (!active) return stateOut();
 
     const step = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1);
@@ -810,7 +834,7 @@ export function createCombat(scene) {
 
       // Warp-in scale curve (instant hitbox, smooth 0.28s visual arrival)
       const arrive = d.age < 0.28 ? 0.28 + (d.age / 0.28) * 0.72 : 1.0;
-      d.root.scaling.setAll(arrive);
+      d.root.scaling.setAll(arrive*(d.type==="regent"?2.55:1));
 
       // Smooth figure-8 / Lissajous hover around anchor + mutual drone repulsion
       const t = d.age + d.phase;
@@ -867,6 +891,7 @@ export function createCombat(scene) {
       d.root.position.y = clamp(d.root.position.y + (d.vel.y + d.knockVel.y) * step, BOUNDS.minY, BOUNDS.maxY);
       d.root.position.z = clamp(d.root.position.z + (d.vel.z + d.knockVel.z) * step, BOUNDS.minZ, BOUNDS.maxZ);
 
+      if(level)d.root.position.y=Math.max(d.type==="regent"?3.9:3.02,d.root.position.y)
       const knockDecay = Math.exp(-step * 9.5);
       d.knockVel.scaleInPlace(knockDecay);
       d.flinchPitch *= knockDecay;
@@ -954,6 +979,9 @@ export function createCombat(scene) {
       tmpVecA.copyFrom(b.pos);
       b.pos.addInPlace(b.vel.scale(step));
 
+      if(level&&wallDistance(level,tmpVecA,b.vel,step+1e-6)<=step){
+        spawnFxBurst(b.pos,0,3,false);b.mesh.dispose();bolts.splice(i,1);continue
+      }
       // Check player hit (strictly honoring "No player damage first 4s")
       if (!won && boltHitsPlayer(tmpVecA, b.pos, b.radius, eye)) {
         if (matchTime >= 4.0 && typeof damage === "function") {
@@ -1023,6 +1051,7 @@ export function createCombat(scene) {
     const dir = direction.scale(1 / dirLen);
 
     // Controller-first hitscan with generous angular bullet magnetism (~5 deg cone + hull envelope)
+    const occlusion=wallDistance(level,origin,dir)
     let bestIndex = -1;
     let bestScore = Infinity;
     let bestClosest = null;
@@ -1032,7 +1061,7 @@ export function createCombat(scene) {
       const center = d.root.position;
       tmpVecB.copyFrom(center).subtractInPlace(origin);
       const t = B.Vector3.Dot(tmpVecB, dir);
-      if (t <= 0.15 || t > 48) continue;
+      if (t <= 0.15 || t > 48 || t>occlusion || (level&&wallDistance(level,origin,tmpVecB)<1)) continue;
 
       const closest = origin.add(dir.scale(t));
       const perpDist = B.Vector3.Distance(center, closest);
@@ -1113,9 +1142,9 @@ export function createCombat(scene) {
     } else {
       target.flashTimer = 0.085;
       target.flinchPitch = -0.26;
-      target.knockVel.addInPlace(dir.scale(3.3));
+      target.knockVel.addInPlace(dir.scale(target.type==="regent"?.12:3.3));
       target.knockVel.y += 0.45;
-      if (target.charging) {
+      if (target.charging && target.type!=="regent") {
         target.chargeTimer = Math.min(target.spec.telegraphDur, target.chargeTimer + 0.07);
       }
       spawnFxBurst(impactPoint, 2, 5, false);

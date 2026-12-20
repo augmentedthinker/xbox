@@ -9,7 +9,7 @@ export function createRadar(scene,camera,audio){
  shadow.hasAlpha=true
  const mat=new B.StandardMaterial('contact',scene)
  mat.diffuseTexture=shadow;mat.useAlphaFromDiffuseTexture=true;mat.disableLighting=true
- const pool=Array.from({length:7},()=>{
+ const pool=Array.from({length:8},()=>{
   const m=B.MeshBuilder.CreateGround('shade',{width:3,height:2},scene)
   m.material=mat;m.isPickable=false;m.setEnabled(false);return m
  })
@@ -20,7 +20,7 @@ export function createRadar(scene,camera,audio){
   audio.play('enemy',V.Dot(m.position.subtract(camera.position).normalize(),camera.getDirection(V.Right())))
  })
  let since=.05
- function draw(dt, drops=[]){
+ function draw(dt, drops=[],gate=0){
   since+=dt
   if(since<.032)return
   since=0
@@ -40,6 +40,12 @@ export function createRadar(scene,camera,audio){
    const scale=Math.min(4.6,86/Math.max(.1,Math.hypot(x,z)))
    g.fillStyle='#ff7c3e';g.strokeStyle='#fff4cc'
    g.beginPath();g.arc(100+(x*a-z*b)*scale,100-(z*a+x*b)*scale,6,0,Math.PI*2);g.fill();g.stroke()
+  }
+  if(gate){
+   const x=-camera.position.x,z=gate-camera.position.z
+   const scale=Math.min(4.6,86/Math.max(.1,Math.hypot(x,z)))
+   g.fillStyle='#52ffb2'
+   g.fillRect(92+(x*a-z*b)*scale,90-(z*a+x*b)*scale,16,20)
   }
   for(const pos of drops){
    const x=pos.x-camera.position.x,z=pos.z-camera.position.z

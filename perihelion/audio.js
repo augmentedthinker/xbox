@@ -25,7 +25,7 @@ const SOUND_NAMES = new Set([
   'start',
   'win',
   'lose',
-  'enemy', 'pulse', 'upgrade',
+  'enemy', 'pulse', 'upgrade', 'airlock',
 ]);
 
 function clamp(v, lo, hi) {
@@ -1103,6 +1103,12 @@ export function createAudio() {
       }
     },
 
+    airlock(pan) {
+      const out=makeVoiceOut(pan,.32), start=ctx.currentTime;
+      playNoise(out,{start,dur:.78,attack:.06,hold:.12,gain:.19,filterFreq:3500,filterEndFreq:470,q:.7});
+      playTone(out,{type:'triangle',start,dur:.7,attack:.04,hold:.18,gain:.24,freq:84,endFreq:183});
+      playNoise(out,{start:start+.67,dur:.19,gain:.4,filterFreq:530,filterEndFreq:85,q:2.4});
+    },
     upgrade(pan) {
       const out=makeVoiceOut(pan,.33), now=ctx.currentTime;
       [440,660,880,1320].forEach((freq,i)=>playTone(out,{

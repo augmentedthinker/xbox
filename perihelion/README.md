@@ -1,4 +1,4 @@
-# Perihelion · Glasshouse / 06
+# Perihelion · Four Sectors / 07
 December 20, 2026. An original browser FPS by the Neighborhood.
 
 Run from this directory with **python3 -m http.server 8080 --bind 127.0.0.1** and open http://localhost:8080/ on the same computer. No package installation or external downloads. A separate console needs a reachable HTTPS game host for the Gamepad API.
@@ -6,6 +6,17 @@ Run from this directory with **python3 -m http.server 8080 --bind 127.0.0.1** an
 Press **A** to play or **X** to practice against drones that never fire. **D-pad Down** pauses. **A** or **D-pad Down** resumes. **X** from pause returns to the title.
 
 **Xbox Edge** handles View (overlapping windows) for fullscreen and Menu (three lines) for changing between game and browser controls. The game leaves both buttons alone. When the browser temporarily takes control, the simulation waits for the controller without opening the pause menu. If the browser cursor appears, select Use game controls in Edge. Press A if needed when returning. A deliberate pause stays in place across display changes.
+
+## Four sectors
+
+There are 12 waves and 72 hostiles in a run. Each room has three waves. After **ALL CLEAR**, follow the green arrow and the green square on the radar. Walk straight down the lit passage until the far doors open. Keep walking to start the next fight.
+
+1. **Glasshouse** — Defend the solar observatory. Turn away from the sun to find the first airlock.
+2. **Undertow** — Fight on a submerged deck. Use the paired barriers to break the drones’ line of fire. Solid barriers stop shots in both directions.
+3. **The Foundry** — Watch the radar for flanking attacks among the furnace turbines.
+4. **Zenith** — Face the Regent above the station. Its spread widens below half health. Save a pulse for the volley.
+
+The airlock restores your hull, shield, pulse and magazine. You keep your weapon. If you fall, press **A** to retry the current room with the weapon you brought in. The timer keeps running across attempts. **Exit to Title** or reloading the page clears your checkpoint. This browser keeps your settings and fastest complete live run. Practice follows the same route without incoming fire.
 
 ## Weapon cores
 
@@ -18,7 +29,7 @@ The first kill and every third kill after that can drop a green crystal. Look fo
 | Trident | 48 | Triple |
 | Nova | 60 | Five-way |
 
-Clear 16 drones. Orange cores signal incoming fire. Move sideways to evade. Your shield recharges after four seconds without damage. Hull damage persists until the next run. Your fastest clear and settings stay in this browser.
+Orange cores signal incoming fire. Move sideways to evade. Your shield recharges after four seconds without damage.
 
 | Action | Xbox | Desktop |
 |---|---|---|
@@ -49,6 +60,6 @@ Musical accents wash the room with violet and cyan. The projected beams sweep ac
 
 ## More Than Iron
 
-Glasshouse plays Sunny’s **More Than Iron, Take A** (Solarium, Suno v6-mini). The Visual Tray’s original stereo listening copy and its 24 fps analysis drive a solar corona, spectral lighting and drone gyroscopes from the same playback clock. The game loops the recording and holds its place on pause and between runs. Combat timing is independent of music.
+The campaign plays Sunny’s **More Than Iron, Take A** (Solarium, Suno v6-mini). The Visual Tray’s original stereo listening copy and its 24 fps analysis drive a solar corona, spectral lighting and drone gyroscopes from the same playback clock. The game loops the recording and holds its place on pause and between runs. Combat timing is independent of music.
 
 Open settings with LB or O. R3 cycles music level. L3 cycles reactive lights. The sound switch mutes everything. If browser autoplay is blocked, click Play or Resume with the browser cursor. No microphone or live analysis is required.

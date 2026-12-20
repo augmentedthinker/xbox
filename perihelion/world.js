@@ -37,7 +37,8 @@ export function build(scene,camera){
  const floor=M.CreateGround('deck',{width:28,height:28},scene)
  floor.material=mat('ffffff',false,'deck.jpg');floor.material.specularColor=color('24282b')
  box(coal,0,9.25,0,29,.5,29)
- box(coal,0,4.5,-14.25,29,9,.5)
+ box(coal,0,6.5,-14.25,29,5,.5)
+ for(const s of [-1,1])box(coal,8.5*s,2,-14.25,11.8,4,.5)
  for(let s of [-1,1]){
   box(coal,s*14.25,4.5,0,.5,9,29)
   for(let j=-3;j<=3;j++){
@@ -45,7 +46,7 @@ export function build(scene,camera){
    box(grey,s*13.98,4.4,z,.05,7.8,3.94)
    box(metal,s*13.84,4.6,z-1.9,.32,8.8,.24)
    for(let y of [.26,8.7])box(ice,s*13.7,y,z,.09,.065,3.4)
-   box(grey,z,4.3,-13.97,3.92,8.4,.08)
+   if(Math.abs(z)>4)box(grey,z,4.3,-13.97,3.92,8.4,.08)
    box(ink,z,8.94,0,.13,.18,28)
   }
   box(coal,s*13,4.5,14,2,9,.6)
@@ -58,20 +59,17 @@ export function build(scene,camera){
    let x=s*(1+j*2)
    box(white,x,7.87,13.35,1.84,.065,.18)
    box(amber,x,.94,13.37,1.94,.05,.1)
-   box(ice,x,.21,-13.75,1.75,.05,.12)
+   if(Math.abs(x)>3)box(ice,x,.21,-13.75,1.75,.05,.12)
   }
   // exterior radiator fins against the corona
   for(let i=0;i<19;i++){
    box(ink,s*(20+i*1.43),1-i*.34,34,1.05,12,.8,-s*.32)
   }
   box(ink,s*29,3,33,24,.45,1,-s*.23)
-  box(grey,s*1.45,2.05,-13.76,2.84,4,.46)
-  box(ivory,s*3.15,2.25,-13.54,.47,4.5,.84)
-  box(amber,s*.13,2,-13.49,.048,3.6,.1)
  }
- box(ink,0,4.45,-13.56,6.8,.55,.84);box(ice,0,4.4,-13.1,4,.09,.05)
  for(let y of [.45,8.55])box(coal,0,y,14,28,1.1,1.15)
  batch()
+ const glass=scene.meshes.slice()
  // Compact induction rifle. Local +z is down the barrel.
  const gun=new TransformNode('Kestrel',scene);gun.parent=camera
  function tube(m,z,r,l,y=0,x=0,n=10){
@@ -139,7 +137,7 @@ export function build(scene,camera){
  ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);glow.update()
  const glint=mat('ffffff',true);glint.diffuseTexture=glow;glint.alpha=.46;glint.alphaMode=BABYLON.Engine.ALPHA_ADD
  for(const [x,y,w,h] of [[5.9,4,12,10],[5.9,4,22,.29],[-2,7.8,9,3],[0,1,19,1.7]]){
-  const b=M.CreatePlane('light',{width:w,height:h},scene);b.material=glint;b.position.set(x,y,12.9);b.isPickable=false
+  const b=M.CreatePlane('light',{width:w,height:h},scene);glass.push(b);b.material=glint;b.position.set(x,y,12.9);b.isPickable=false
  }
  const eject=[]
  for(let i=0;i<8;i++){
@@ -202,7 +200,7 @@ export function build(scene,camera){
   line.scaling.z=d.length()*.92
   line.lookAt(end);line.setEnabled(true)
  }
- function light(t,w,kick,music,burst=0){
+ function light(t,w,kick,music,burst=0,zone=0){
   // Dark adaptation between hits. Keep silhouettes readable without audio.
   const pulse=music?.pulse??0,level=music?.level??0,air=music?.air??0
   const violet=music?.tint??.48
@@ -220,6 +218,11 @@ export function build(scene,camera){
   glint.alpha=.11+.32*pulse+.15*level
   ice.emissiveColor.set(.03+.14*air,.37+.56*wash,.74+.26*wash)
   white.emissiveColor.set(.31+.56*wash,.12+.48*wash,.7+.3*wash)
+  if(zone===1){
+   hemi.diffuse.set(.21,.92,1);bounce.diffuse.set(.08,.85,.72);sun.diffuse.set(.22,.63,.9)
+  }else if(zone===2){
+   hemi.diffuse.set(1,.53,.23);bounce.diffuse.set(1,.27,.04);sun.diffuse.set(1,.37,.16)
+  }
   beam.alpha=Math.min(.84,Math.max(0,kick-.48)*1.5)
   if(kick<=.48)for(const ray of lines)ray.setEnabled(false)
  }
@@ -227,5 +230,5 @@ export function build(scene,camera){
   for(const s of eject){s.b.setEnabled(false);s.t=0}
   for(const ray of lines)ray.setEnabled(false)
  }
- return {tune,gun,flash,count,cases,trace,light,resetFX}
+ return {glass,tune,gun,flash,count,cases,trace,light,resetFX}
 }

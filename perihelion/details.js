@@ -293,7 +293,6 @@ export function detail(scene) {
   // 5. REAR -Z BULKHEAD & SEALED AIRLOCK (z = -14)
   // ---------------------------------------------------------------------------
   // Base plinth & upper header duct across rear wall
-  makeBox('graphiteDark', 'rear_plinth', 27.6, 0.34, 0.18, 0, 0.18, -13.90);
   makeBox('graphite', 'rear_upper_duct', 27.6, 1.55, 0.46, 0, 8.15, -13.75);
   makeBox('emissiveIce', 'rear_datum_ice_l', 9.7, 0.05, 0.06, -8.65, 4.96, -13.84);
   makeBox('emissiveIce', 'rear_datum_ice_r', 9.7, 0.05, 0.06, 8.65, 4.96, -13.84);
@@ -309,22 +308,6 @@ export function detail(scene) {
     makeBox('graphite', `rear_pil_b_${tag}`, 0.48, 7.36, 0.34, side * 8.6, 3.70, -13.81);
   }
 
-  // Sealed Airlock 01 central blast door relief (x ∈ [-3.2, +3.2], y ∈ [0.02, 4.25])
-  makeBox('graphiteDark', 'airlock_recess', 6.2, 4.16, 0.14, 0, 2.10, -13.91);
-  // Left & right blast door leaves with clean center seam
-  makeBox('bone', 'airlock_leaf_l', 2.88, 3.86, 0.14, -1.52, 2.02, -13.80);
-  makeBox('bone', 'airlock_leaf_r', 2.88, 3.86, 0.14, 1.52, 2.02, -13.80);
-  // Heavy graphite frame & crossbars
-  makeBox('graphite', 'airlock_lintel', 6.8, 0.36, 0.36, 0, 4.22, -13.80);
-  makeBox('graphite', 'airlock_rib_l', 2.5, 0.24, 0.10, -1.52, 2.02, -13.70);
-  makeBox('graphite', 'airlock_rib_r', 2.5, 0.24, 0.10, 1.52, 2.02, -13.70);
-  // Safety-orange hydraulic lock bars
-  makeBox('orange', 'airlock_lock_top', 1.4, 0.14, 0.14, 0, 2.86, -13.68);
-  makeBox('orange', 'airlock_lock_bot', 1.4, 0.14, 0.14, 0, 1.18, -13.68);
-  makeBox('emissiveAmber', 'airlock_status_l', 0.14, 0.60, 0.08, -3.28, 2.30, -13.76);
-  makeBox('emissiveAmber', 'airlock_status_r', 0.14, 0.60, 0.08, 3.28, 2.30, -13.76);
-
-  // ---------------------------------------------------------------------------
   // 6. FLOOR MARKINGS (Opaque, flat y = 0.012, zero z-fighting, zero obstacles)
   // ---------------------------------------------------------------------------
   const fy = 0.012;
@@ -425,55 +408,6 @@ export function detail(scene) {
   headerSign.position.set(0, 8.48, 13.48);
   // Default CreatePlane faces -Z (into room from +Z wall)
   finalizeSignMesh(headerSign, matHeaderSign);
-
-  // 8b. Rear Airlock Header Sign (z = -13.60, y = 4.74, faces +Z into room)
-  const matAirlockSign = makeSignMaterial('peri_sign_airlock', 1024, 192, (ctx, w, h) => {
-    ctx.fillStyle = '#191d24';
-    ctx.fillRect(0, 0, w, h);
-    // Hazard diagonal stripes on left & right margins
-    ctx.save();
-    ctx.fillStyle = '#e85a1b';
-    for (let x = -40; x < 140; x += 36) {
-      ctx.beginPath();
-      ctx.moveTo(x, h);
-      ctx.lineTo(x + 18, h);
-      ctx.lineTo(x + 56, 0);
-      ctx.lineTo(x + 38, 0);
-      ctx.closePath();
-      ctx.fill();
-    }
-    for (let x = w - 160; x < w + 40; x += 36) {
-      ctx.beginPath();
-      ctx.moveTo(x, h);
-      ctx.lineTo(x + 18, h);
-      ctx.lineTo(x + 56, 0);
-      ctx.lineTo(x + 38, 0);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
-
-    ctx.fillStyle = '#191d24';
-    ctx.fillRect(130, 0, w - 260, h);
-    ctx.strokeStyle = '#e85a1b';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(134, 6, w - 268, h - 12);
-
-    ctx.fillStyle = '#e4ddd0';
-    ctx.font = '700 56px "Segoe UI", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('AIRLOCK 01  //  SEALED', w * 0.5, h * 0.42);
-
-    ctx.fillStyle = '#e85a1b';
-    ctx.font = '700 22px monospace';
-    ctx.fillText('LIVE-FIRE PROTOCOL ACTIVE  •  CLEAR RANGE BEFORE DECOMPRESSION', w * 0.5, h * 0.78, 710);
-  }, 0.55);
-
-  const airlockSign = B.MeshBuilder.CreatePlane('peri_sign_airlock', { width: 6.2, height: 0.92 }, scene);
-  airlockSign.position.set(0, 4.74, -13.60);
-  airlockSign.rotation.y = Math.PI;
-  finalizeSignMesh(airlockSign, matAirlockSign);
 
   // 8c. Side-Wall Telemetry Boards (Left & Right at z = -2.5, y = 2.85 — merged into 1 draw call)
   const matTelemetry = makeSignMaterial('peri_sign_telemetry', 1024, 512, (ctx, w, h) => {
@@ -680,4 +614,5 @@ export function detail(scene) {
   floorPlaque.position.set(0, 0.018, -8.75);
   floorPlaque.rotation.x = Math.PI * 0.5;
   finalizeSignMesh(floorPlaque, matFloorStencil);
+  return root
 }

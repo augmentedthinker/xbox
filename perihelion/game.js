@@ -1,11 +1,13 @@
-import {soundtrack} from './music.js?v=6'
-import {createCores,weapons} from './cores.js?v=6'
-import {createRadar} from './radar.js?v=6'
-import {build} from './world.js?v=6'
-import {detail} from './details.js?v=6'
-import {createCombat} from './combat.js?v=6'
-import {createInput} from './input.js?v=6'
-import {createAudio} from './audio.js?v=6'
+import {route} from './passage.js?v=7'
+import {names,colors,wallDistance,obstacles} from './rooms.js?v=7'
+import {soundtrack} from './music.js?v=7'
+import {createCores,weapons} from './cores.js?v=7'
+import {createRadar} from './radar.js?v=7'
+import {build} from './world.js?v=7'
+import {detail} from './details.js?v=7'
+import {createCombat} from './combat.js?v=7'
+import {createInput} from './input.js?v=7'
+import {createAudio} from './audio.js?v=7'
 const $=id=>document.getElementById(id), B=BABYLON,V=B.Vector3,canvas=$('view')
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const two=n=>String(Math.floor(n)).padStart(2,'0')
@@ -21,8 +23,9 @@ const scene=new B.Scene(engine)
 scene.clearColor=new B.Color4(.015,.026,.048,1)
 const camera=new B.FreeCamera('pilot',new V(0,1.65,-10),scene)
 camera.minZ=.035;camera.maxZ=260
-const {gun,flash,count,cases,trace,light,resetFX,tune}=build(scene,camera)
-detail(scene)
+const {glass,gun,flash,count,cases,trace,light,resetFX,tune}=build(scene,camera)
+const station=route(scene,glass,detail(scene))
+let entryTier=0,prior=0
 const track=soundtrack(scene)
 const combat=createCombat(scene),cores=createCores(scene)
 let tier=0,defeated=0
@@ -117,17 +120,18 @@ function gameMenu(next){
  holding=false;$('reconnect').hidden=true
  if(document.pointerLockElement===canvas)document.exitPointerLock()
  if(next==='title'){
-  practice=false;track.update(.1,0)
+  station.reset(0);practice=false;track.update(.1,0)
   combat.clear();cores.clear();resetFX();gun.setEnabled(false)
   for(const s of sparks)s.b.setEnabled(false)
   radar.clear()
  }
  if(next==='won'||next==='lost'){
-  if(!practice&&next==='won'&&(!settings.best||elapsed<settings.best)){settings.best=elapsed;preferences()}
-  txt('summary',kills+' kills　 ·　 '+Math.round(100*hits/Math.max(1,shots))+'% accuracy　 ·　 '+split(elapsed)+(practice?'':'　 ·　 Best '+(settings.best?split(settings.best):'—')))
+  if(!practice&&next==='won'&&(!settings.campaignTime||elapsed<settings.campaignTime)){settings.campaignTime=elapsed;preferences()}
+  txt('summary',(next==='lost'?names[station.level]:'4 rooms')+'　 ·　 '+(prior+kills)+' kills　 ·　 '+Math.round(100*hits/Math.max(1,shots))+'% accuracy　 ·　 '+split(elapsed)+(practice?'':'　 ·　 Best '+(settings.campaignTime?split(settings.campaignTime):'—')))
  }
+ txt('edition',next==='title'?'FOUR SECTORS　 /　 07':('0'+(station.level+1)+'   /   '+names[station.level].toUpperCase()))
  txt('training',next==='title'?'X　 PRACTICE':'X　 EXIT TO TITLE')
- txt('go',next==='pause'?'A　 RESUME':next==='title'?'A　 PLAY':'A　 TRY AGAIN')
+ txt('go',next==='pause'?'A　 RESUME':next==='title'?'A　 PLAY':next==='lost'?'A　 RETRY ROOM':'A　 PLAY AGAIN')
  settingsPanel(false)
 }
 function start(mouse=false,switchMode=false){
@@ -139,10 +143,14 @@ function start(mouse=false,switchMode=false){
   lastKill=-10;threat=focus=null
   camera.fov=.99
   hp=shield=100;ammo=30;height=1.65;stepAt=2
-  elapsed=y=vy=stride=ads=kick=load=cool=hit=hurt=wave=shots=hits=kills=0
+  if(mode!=='lost'){
+   elapsed=shots=hits=prior=entryTier=0
+   station.reset(0)
+  }else station.reset(station.level)
+  y=vy=stride=ads=kick=load=cool=hit=hurt=wave=kills=0
   lastDamage=-10
   velocity.setAll(0);camera.position.set(0,1.65,-10);camera.rotation.setAll(0)
-  resetFX();cores.clear();equip(0);defeated=0;combat.reset(practice);gun.setEnabled(true)
+  resetFX();cores.clear();equip(entryTier);defeated=0;combat.reset(practice,station.level);gun.setEnabled(true)
   for(const s of sparks){s.ttl=0;s.b.setEnabled(false)}
   audio.play('start')
  }
@@ -273,6 +281,14 @@ function collect(v){
  audio.play('upgrade')
  signal(['','RAPID　 /　 HIGH RATE','TRIDENT　 /　 TRIPLE SHOT','NOVA　 /　 FIVE SHOT'][tier],1.65)
 }
+function dropCore(point){
+ const pos=point.clone()
+ for(const [x,z,w,d] of obstacles[station.level]){
+  if(Math.abs(pos.x-x)<w*.5+.55&&Math.abs(pos.z-z)<d*.5+.55)
+   pos.z=z+(pos.z>z?1:-1)*(d*.5+.9)
+ }
+ cores.drop(pos)
+}
 function shoot(){
  const w=weapons[tier]
  cool=Math.max(cool,-.025)+1/w.rate;ammo--;shots++;kick=1;audio.play('shot')
@@ -290,12 +306,12 @@ function shoot(){
     streak=(elapsed-lastKill<=2.5?streak+1:1)
     peak=Math.max(peak,streak);lastKill=elapsed
     signal(impact.type.toUpperCase()+' DOWN'+(streak>1?'　 ×'+streak:''))
-    if(tier<3&&defeated%3===0)cores.drop(impact.point)
+    if(tier<3&&defeated%3===0)dropCore(impact.point)
     defeated++
    }
    burst(impact.point,impact.killed?15:3)
   }else{
-   const t=Math.min(...['x','y','z'].map(k=>((dir[k]>0?(k==='y'?8.8:13.5):(k==='y'?.02:-13.5))-p[k])/dir[k]))
+   const t=Math.min(wallDistance(station.level,p,dir),...['x','y','z'].map(k=>((dir[k]>0?(k==='y'?8.8:13.5):(k==='y'?.02:-13.5))-p[k])/dir[k]))
    if(Number.isFinite(t))trace(p.add(dir.scale(t)),slot)
    if(!slot&&t<50&&p.z+dir.z*t<13.49)burst(p.add(dir.scale(t)),4)
   }
@@ -325,7 +341,20 @@ function tick(dt,c){
  let a=Math.cos(r.y),b=Math.sin(r.y)
  velocity.x=ease(velocity.x,pace*(a*c.x+b*c.z),17)
  velocity.z=ease(velocity.z,pace*(a*c.z-b*c.x),17)
- for(let k of ['x','z'])p[k]=clamp(p[k]+velocity[k]*dt,-12.65,12.65)
+ station.move(p,velocity.x*dt,velocity.z*dt)
+ const crossing=station.advance(dt,p,r,velocity)
+ if(crossing==='swap'){
+  prior+=kills;kills=wave=0
+  entryTier=tier
+  cores.clear();combat.clear();radar.clear();resetFX()
+  equip(entryTier);hp=shield=100;lastDamage=-10
+  pulseWait=hurt=hit=announcement=signalTime=0
+  for(const s of sparks){s.ttl=0;s.b.setEnabled(false)}
+  audio.play('airlock')
+ }else if(crossing==='engage'){
+  combat.reset(practice,station.level)
+  defeated=0;lastKill=-10;audio.play('start')
+ }
  if(c.jump&&!y){vy=6.7;audio.play('jump')}
  vy-=17*dt;y+=vy*dt
  if(y<=0){if(vy<-3)audio.play('land');y=vy=0}
@@ -340,9 +369,10 @@ function tick(dt,c){
  if(load){load=Math.max(0,load-dt);if(!load)ammo=weapons[tier].capacity}
  if(c.reload)reload()
  camera.getViewMatrix(true)
- if(c.fire&&cool<=0&&!load)shoot()
- const music=track.update(dt,[0,.36,1][settings.react])
- light(elapsed,Math.max(1,wave),kick,music,Math.max(0,pulseWait-8.2)*.8)
+ if(c.fire&&cool<=0&&!load&&station.phase==='fight')shoot()
+ const music=track.update(dt,[0,.36,1][settings.react],station.level)
+ station.update(elapsed,music)
+ light(elapsed,Math.max(1,wave),kick,music,Math.max(0,pulseWait-8.2)*.8,station.level)
  flash.setEnabled(kick>.66);count(ammo);cases(dt,kick===1)
  const tilt=Math.sin(load/1.36*Math.PI),hip=1-ads
  gun.position.set(hip*(.226+Math.cos(stride*.8)*moving*.008)-tilt*.08,-.162-hip*.081-tilt*.095+bob*.009*hip+Math.sin(elapsed*2)*.002,.162-kick*.034-ads*.015)
@@ -354,12 +384,23 @@ function tick(dt,c){
  if(elapsed-lastDamage>4&&shield<100){if(elapsed-lastDamage-dt<=4)audio.play('shield');shield=Math.min(100,shield+dt*23)}
  const state=combat.update(dt,p.clone(),damage,music)
  kills=state.kills
+ if(state.won&&station.level<3&&station.phase==='fight'){
+  station.unlock();audio.play('airlock');announcement=2
+ }
+ const inRoom=station.phase==='fight'
+ const guide=station.guidance(p,r.y)
+ txt('bay','0'+(station.level+1)+'　/　'+names[station.level].toUpperCase())
+ $('bay').style.color=colors[station.level]
+ $('gate').hidden=!guide
+ txt('gate',guide)
+ $('regent').hidden=!state.boss
+ if(state.boss)$('regent').firstElementChild.style.width=(state.boss/88*100)+'%'
  const items=cores.update(p,r.y,dt,collect)
- radar(dt,items.active)
- txt('pickup',tier===3?'':items.label)
+ radar(dt,items.active,guide?(station.phase==='arrival'?-10:station.level?19:-19):0)
+ txt('pickup',!inRoom||tier===3?'':items.label)
  focus=combat.sight(p,camera.getDirection(V.Forward()))
  $('cross').classList.toggle('lock',!!focus)
- txt('target',focus?focus.type.toUpperCase()+'　'+'▰'.repeat(focus.hp)+'▱'.repeat(focus.max-focus.hp):'')
+ txt('target',focus?.type==='regent'?'REGENT　'+focus.hp:focus?focus.type.toUpperCase()+'　'+'▰'.repeat(focus.hp)+'▱'.repeat(focus.max-focus.hp):'')
  $('reloadBar').hidden=!load
  if(load)$('reloadBar').firstElementChild.style.transform='scaleX('+(1-load/1.36)+')'
  $('signal').hidden=signalTime<=0
@@ -379,16 +420,17 @@ function tick(dt,c){
  txt('pulseKey',(pad?'LB':'Q')+'　 PULSE　'+(pulseWait?Math.ceil(pulseWait)+'s':'READY'))
  $('ability').lastElementChild.style.transform='scaleX('+(age/9)+')'
  $('ability').style.color=pulseWait?'#f8c18b':'#aaf6ff'
- if(state.wave!==wave){wave=state.wave;announcement=1.7}
- txt('wave',(practice?'DRILL ':'WAVE ')+two(wave)+' / 03');txt('tally',two(kills)+' / '+state.total+' DRONES')
+ if(inRoom&&state.wave!==wave){wave=state.wave;announcement=1.7}
+ txt('wave',!inRoom?(station.phase==='open'?'ALL CLEAR':'TRANSFER'):(practice?'DRILL ':'WAVE ')+two(wave)+' / 03');txt('tally',!inRoom?'':two(kills)+' / '+state.total+' DRONES')
  txt('clock',time(elapsed));txt('shield',Math.ceil(shield));txt('life','✚ '+Math.ceil(hp))
  $('charge').style.width=shield+'%';txt('rounds',two(ammo))
  $('marker').hidden=hit<=0
  if(hurt<=0)$('veil').style.boxShadow=''
- txt('alert',announcement>0?(practice?'PRACTICE　':'WAVE　')+two(wave):kills===4&&wave===1||kills===9&&wave===2?'SECTOR CLEAR':'')
+ txt('alert',!inRoom?(station.phase==='open'&&announcement>0?'AIRLOCK OPEN':''):
+  state.boss?'THE REGENT':announcement>0?(practice?'PRACTICE　':'WAVE　')+two(wave):state.between?'WAVE CLEAR':'')
  txt('feed',load?'RELOADING':ammo<7?(pad?'X':'R')+'　RELOAD':'')
- txt('hint',track.prompt?track.prompt:!pad&&!xbox&&!document.pointerLockElement?'CLICK TO CAPTURE MOUSE':elapsed<6?(pad?'LT  AIM　 RT  FIRE　 X  RELOAD　 ↓  PAUSE':'MOUSE  FIRE / AIM　 R  RELOAD　 TAB  PAUSE'):elapsed<11?(practice?'NO RETURN FIRE　 /　 PAUSE TO EXIT':(pad?'LB':'Q')+'　 PULSE TO BLOCK INCOMING FIRE'):'')
- if(!hp||state.won){audio.play(hp?'win':'lose');gameMenu(hp?'won':'lost')}
+ txt('hint',!inRoom?(station.phase==='open'?'WALK THROUGH THE GREEN DOOR':station.phase==='arrival'?'CHECKPOINT　 /　 RESUPPLIED':''):track.prompt?track.prompt:!pad&&!xbox&&!document.pointerLockElement?'CLICK TO CAPTURE MOUSE':elapsed<6?(pad?'LT  AIM　 RT  FIRE　 X  RELOAD　 ↓  PAUSE':'MOUSE  FIRE / AIM　 R  RELOAD　 TAB  PAUSE'):elapsed<11?(practice?'NO RETURN FIRE　 /　 PAUSE TO EXIT':(pad?'LB':'Q')+'　 PULSE TO BLOCK INCOMING FIRE'):'')
+ if(!hp||(state.won&&station.level===3)){audio.play(hp?'win':'lose');gameMenu(hp?'won':'lost')}
 }
 gun.setEnabled(false)
 scene.executeWhenReady(()=>{
