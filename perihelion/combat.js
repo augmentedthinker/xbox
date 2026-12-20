@@ -657,7 +657,10 @@ export function createCombat(scene) {
     }
   }
 
-  function reset() {
+  let practice = false;
+  function reset(training = false) {
+    practice = training;
+    prevPlayerPos = null;
     clear();
     rngState = 0x67a55b01;
     active = true;
@@ -783,7 +786,7 @@ export function createCombat(scene) {
     if (!won && drones.length === 0) {
       if (wave < WAVE_PLANS.length) {
         waveDelayTimer += step;
-        if (waveDelayTimer >= 0.85) {
+        if (waveDelayTimer >= 2.2) {
           waveDelayTimer = 0;
           wave += 1;
           spawnWave(wave, eye);
@@ -886,7 +889,7 @@ export function createCombat(scene) {
       }
 
       // Weapon telegraph & firing cadence (first bolt launches ~3.2s, arrives > 4.4s)
-      if (!won) {
+      if (!won && !practice) {
         if (d.burstRemaining > 0) {
           d.burstGap -= step;
           if (d.burstGap <= 0) {
@@ -1002,7 +1005,7 @@ export function createCombat(scene) {
     return stateOut();
   }
 
-  function shoot(origin, direction) {
+  function selectDrone(origin, direction) {
     if (!active || won || drones.length === 0 || !origin || !direction) return null;
 
     const dirLen = direction.length();
@@ -1043,7 +1046,34 @@ export function createCombat(scene) {
 
     if (bestIndex < 0) return null;
 
-    const target = drones[bestIndex];
+    return { drone: drones[bestIndex], bestIndex, bestClosest, dir };
+  }
+
+  // Query the same aim cone for the reticle as for the shot.
+  function sight(origin, direction) {
+    const r = selectDrone(origin, direction);
+    return r ? {type:r.drone.type, hp:r.drone.hp, max:r.drone.spec.hp} : null;
+  }
+
+  function pulse() {
+    const count = bolts.length;
+    clearBolts();
+    for(const d of drones) {
+      d.charging = false;
+      d.burstRemaining = 0;
+      d.telegraph.setEnabled(false);
+      d.core.scaling.setAll(d.spec.coreScale);
+      d.fireTimer = Math.max(1.7, d.fireTimer);
+      d.flashTimer = .24;
+      d.flinchPitch = -.36;
+    }
+    return count;
+  }
+
+  function shoot(origin, direction) {
+    const result = selectDrone(origin, direction);
+    if(!result) return null;
+    const {drone: target, bestIndex, bestClosest, dir} = result;
     const center = target.root.position;
 
     // Snap impact point onto the drone's visible front shell so hit-sparks always land on armor
@@ -1081,8 +1111,8 @@ export function createCombat(scene) {
       spawnFxBurst(impactPoint, 2, 5, false);
     }
 
-    return { point: impactPoint, killed };
+    return { point: impactPoint, killed, type: target.type };
   }
 
-  return { reset, update, shoot, clear };
+  return { reset, update, shoot, clear, pulse, sight };
 }

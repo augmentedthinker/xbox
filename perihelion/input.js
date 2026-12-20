@@ -92,7 +92,11 @@ export function createInput(canvas) {
       reload: edges.has('KeyR') || edge(2),
       pause: edges.has('Escape') || edge(9),
       confirm: edges.has('Enter') || edges.has('NumpadEnter') || edge(0),
-      connected: !!pad
+      connected: !!pad,
+      padLook: !!(turn || tilt) && !mouseX && !mouseY,
+      padEdges: pressed,
+      pulse: edge(4) || edges.has('KeyQ'),
+      practice: edge(1) || edges.has('KeyP')
     };
     edges.clear();
     mouseX = mouseY = 0;

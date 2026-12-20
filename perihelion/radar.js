@@ -19,7 +19,11 @@ export function createRadar(scene,camera,audio){
   last=performance.now()
   audio.play('enemy',V.Dot(m.position.subtract(camera.position).normalize(),camera.getDirection(V.Right())))
  })
- return ()=>{
+ let since=.05
+ return dt=>{
+  since+=dt
+  if(since<.032)return
+  since=0
   g.clearRect(0,0,200,200)
   g.fillStyle='#08182999';g.strokeStyle='#bedaff99';g.lineWidth=2
   g.beginPath();g.arc(100,100,95,0,Math.PI*2);g.fill();g.stroke()

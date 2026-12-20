@@ -168,5 +168,31 @@ export function build(scene,camera){
  }
  batch(flash);flash.setEnabled(false)
  for(const b of gun.getChildMeshes())b.renderingGroupId=1
- return {gun,flash,count,cases}
+ // A single short-lived tracer, reused for every shot.
+ const line=M.CreateBox('tracer',{width:.012,height:.012,depth:1},scene)
+ const beam=mat('c3f7ff',true)
+ line.material=beam;line.isPickable=false;line.setEnabled(false)
+ function trace(end){
+  gun.computeWorldMatrix(true)
+  const muzzle=V.TransformCoordinates(new V(0,0,.97),gun.getWorldMatrix())
+  const d=end.subtract(muzzle)
+  if(d.length()<.4){line.setEnabled(false);return}
+  line.position.copyFrom(muzzle.add(d.scale(.47)))
+  line.scaling.z=d.length()*.92
+  line.lookAt(end);line.setEnabled(true)
+ }
+ function light(t,w,kick){
+  // Slight orbital movement and stronger amber bounce as the shutters open.
+  plane.position.x=2.1*Math.sin(t*.056)
+  const strength=(w-1)*.16
+  bounce.intensity=1.42+strength+.09*Math.sin(t*.7)
+  glint.alpha=.38+strength*.6+.055*Math.sin(t*.7)
+  beam.alpha=Math.min(.84,Math.max(0,kick-.48)*1.5)
+  if(kick<=.48)line.setEnabled(false)
+ }
+ function resetFX(){
+  for(const s of eject){s.b.setEnabled(false);s.t=0}
+  line.setEnabled(false)
+ }
+ return {gun,flash,count,cases,trace,light,resetFX}
 }

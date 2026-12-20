@@ -25,7 +25,7 @@ const SOUND_NAMES = new Set([
   'start',
   'win',
   'lose',
-  'enemy',
+  'enemy', 'pulse',
 ]);
 
 function clamp(v, lo, hi) {
@@ -1103,6 +1103,16 @@ export function createAudio() {
       }
     },
 
+    pulse(pan) {
+      const t = ctx.currentTime;
+      const out = makeVoiceOut(pan, .44);
+      for(const f of [195, 392, 587]) {
+        playTone(out, { type:'sine', start:t, dur:.76, freq:f, endFreq:f*.25,
+          gain:.22, attack:.008, hold:.04, filterType:'lowpass', filterFreq:1800, filterEndFreq:420, q:1 });
+      }
+      playNoise(out, { buffer:whiteNoise, start:t, dur:.58, gain:.2, attack:.02, hold:.05,
+        filterType:'bandpass', filterFreq:4200, filterEndFreq:250, q:2 });
+    },
     enemy(pan) {
       const t = ctx.currentTime;
       if (t - lastEnemyAt < 0.065) return;
