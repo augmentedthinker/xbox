@@ -1,11 +1,11 @@
-import {soundtrack} from './music.js?v=5'
-import {createCores,weapons} from './cores.js?v=5'
-import {createRadar} from './radar.js?v=5'
-import {build} from './world.js?v=5'
-import {detail} from './details.js?v=5'
-import {createCombat} from './combat.js?v=5'
-import {createInput} from './input.js?v=5'
-import {createAudio} from './audio.js?v=5'
+import {soundtrack} from './music.js?v=6'
+import {createCores,weapons} from './cores.js?v=6'
+import {createRadar} from './radar.js?v=6'
+import {build} from './world.js?v=6'
+import {detail} from './details.js?v=6'
+import {createCombat} from './combat.js?v=6'
+import {createInput} from './input.js?v=6'
+import {createAudio} from './audio.js?v=6'
 const $=id=>document.getElementById(id), B=BABYLON,V=B.Vector3,canvas=$('view')
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const two=n=>String(Math.floor(n)).padStart(2,'0')
@@ -31,7 +31,7 @@ let mode='boot',pad=false,elapsed=0,hp,shield,ammo,y,vy,height,stride,stepAt,ads
 let practice=false, pulseWait=0, signalTime=0, threat=null, focus=null, streak=0, lastKill=-10, peak=0
 let fps=0,frames=0,sampleTime=0,slowFrames=0,cap=Infinity
 function measure(seconds){
- if(mode!=='play'||seconds<=0||seconds>.5)return
+ if(mode!=='play'||holding||seconds<=0||seconds>.5)return
  frames++;sampleTime+=seconds
  if(sampleTime<1.25)return
  fps=Math.round(frames/sampleTime)
@@ -75,24 +75,28 @@ function option(id,delta=1){
  preferences()
 }
 for(const k of ['sens','zone','sound','quality','invert','music','react'])$(k).onclick=e=>{option(k,k==='sens'&&e.clientX<e.target.getBoundingClientRect().left+e.target.offsetWidth/2?-1:1);e.target.blur()}
-let optionsOpen=false,fsBusy=false
+const xbox=/Xbox/i.test(navigator.userAgent)
+let optionsOpen=false,fsBusy=false,holding=false,holdStart=0,displayChanged=false
+function showDesktopControl(){
+ $('display').hidden=optionsOpen||pad||xbox
+}
 function settingsPanel(show){
  optionsOpen=show
  $('options').hidden=!show
  $('actions').hidden=show
  $('summary').hidden=show||mode==='title'||mode==='pause'
  $('perf').hidden=!show
- $('display').hidden=show
+ showDesktopControl()
  txt('settings',show?'LB　 BACK':'LB　 SETTINGS')
  document.querySelector('h1').textContent=show?'SETTINGS':({title:'PERIHELION',pause:'PAUSED',won:'ALL CLEAR',lost:'SIGNAL LOST'})[mode]
  txt('message','')
 }
 function displayLabel(){
- txt('display','RB　 '+(document.fullscreenElement?'WINDOWED':'FULLSCREEN'))
+ txt('display','F　 '+(document.fullscreenElement?'WINDOWED':'FULLSCREEN'))
  txt('message','')
 }
 async function fullscreen(){
- if(fsBusy||mode==='play'||optionsOpen)return
+ if(xbox||pad||fsBusy||mode==='play'||optionsOpen)return
  fsBusy=true
  try{
   if(document.fullscreenElement)await document.exitFullscreen()
@@ -110,7 +114,8 @@ function gameMenu(next){
  $('menu').hidden=false;$('hud').hidden=true;$('veil').style.boxShadow=''
  $('go').disabled=$('training').disabled=false
  txt('perf',fps?fps+' FPS　/　'+engine.getRenderWidth()+' PX':'')
- if(document.pointerLockElement===canvas&&!(next==='pause'&&pad))document.exitPointerLock()
+ holding=false;$('reconnect').hidden=true
+ if(document.pointerLockElement===canvas)document.exitPointerLock()
  if(next==='title'){
   practice=false;track.update(.1,0)
   combat.clear();cores.clear();resetFX();gun.setEnabled(false)
@@ -145,14 +150,22 @@ function start(mouse=false,switchMode=false){
  if(document.activeElement!==canvas)canvas.focus({preventScroll:true})
  if(mouse)lock()
 }
-function lock(){try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{}}
+function lock(){if(xbox||pad)return;try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{}}
 $('go').onclick=()=>start(!pad)
 function secondary(mouse=false){
  if(mode==='title')start(mouse,true)
  else if(mode!=='play'&&mode!=='boot')gameMenu('title')
 }
 $('training').onclick=()=>secondary(!pad)
-canvas.onclick=()=>{if(mode==='play'&&!document.pointerLockElement){audio.unlock();track.play();if(!pad)lock()}}
+canvas.onclick=()=>{
+ if(mode!=='play'||document.pointerLockElement)return
+ if(holding){
+  if(!pad&&xbox)return
+  finishHold()
+ }
+ audio.unlock();track.play()
+ if(!pad)lock()
+}
 addEventListener('keydown',e=>{
  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||mode==='boot')return
  if(mode==='play')return
@@ -169,14 +182,42 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyP'&&mode==='title'||e.code==='KeyX')secondary(!pad)
  if(e.code==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();start(!pad)}
 })
-function suspend(){
- if(mode==='play')gameMenu('pause')
-
+// A browser transition is not an in-game pause. Hold the simulation
+// while the pad is unavailable and keep the same view and game state.
+function beginHold(){
+ if(mode!=='play'||holding)return
+ if(!pad&&!xbox){gameMenu('pause');return}
+ holding=true;holdStart=performance.now();displayChanged=false
+ track.pause()
 }
-addEventListener('blur',suspend)
-document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()})
+function finishHold(){
+ holding=false
+ $('reconnect').hidden=true
+ track.play()
+}
+function recover(c){
+ if(document.hidden)return
+ const delay=performance.now()-holdStart
+ const active=c.confirm||c.padLook||Math.hypot(c.x,c.z)>.25||c.fire
+ if(c.connected&&!c.browserControl&&(document.hasFocus()||displayChanged||active||c.pause)){
+  finishHold()
+  if(c.pause)gameMenu('pause')
+  return
+ }
+ if(delay>1500){
+  $('reconnect').hidden=false
+  txt('reconnect',c.connected?'Press A to continue':xbox?'Select Use game controls in Edge, then press A.':'Reconnect the controller or click to continue with the mouse.')
+ }
+}
+function displayTransition(){
+ if(holding)displayChanged=true
+}
+addEventListener('resize',displayTransition)
+document.addEventListener('fullscreenchange',displayTransition)
+addEventListener('blur',beginHold)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)beginHold()})
 document.addEventListener('pointerlockchange',()=>{
- if(!document.pointerLockElement&&mode==='play'&&!pad)gameMenu('pause')
+ if(!document.pointerLockElement&&mode==='play'&&!pad&&!xbox&&!holding)gameMenu('pause')
 })
 function damage(n,source){
  if(hp<=0)return
@@ -346,7 +387,7 @@ function tick(dt,c){
  if(hurt<=0)$('veil').style.boxShadow=''
  txt('alert',announcement>0?(practice?'PRACTICE　':'WAVE　')+two(wave):kills===4&&wave===1||kills===9&&wave===2?'SECTOR CLEAR':'')
  txt('feed',load?'RELOADING':ammo<7?(pad?'X':'R')+'　RELOAD':'')
- txt('hint',track.prompt?track.prompt:!pad&&!document.pointerLockElement?'CLICK TO CAPTURE MOUSE':elapsed<6?(pad?'LT  AIM　 RT  FIRE　 X  RELOAD　 ↓  PAUSE':'MOUSE  FIRE / AIM　 R  RELOAD　 TAB  PAUSE'):elapsed<11?(practice?'NO RETURN FIRE　 /　 PAUSE TO EXIT':(pad?'LB':'Q')+'　 PULSE TO BLOCK INCOMING FIRE'):'')
+ txt('hint',track.prompt?track.prompt:!pad&&!xbox&&!document.pointerLockElement?'CLICK TO CAPTURE MOUSE':elapsed<6?(pad?'LT  AIM　 RT  FIRE　 X  RELOAD　 ↓  PAUSE':'MOUSE  FIRE / AIM　 R  RELOAD　 TAB  PAUSE'):elapsed<11?(practice?'NO RETURN FIRE　 /　 PAUSE TO EXIT':(pad?'LB':'Q')+'　 PULSE TO BLOCK INCOMING FIRE'):'')
  if(!hp||state.won){audio.play(hp?'win':'lose');gameMenu(hp?'won':'lost')}
 }
 gun.setEnabled(false)
@@ -356,10 +397,11 @@ scene.executeWhenReady(()=>{
   const seconds=engine.getDeltaTime()/1000
   measure(seconds)
   const dt=Math.min(seconds,.1),c=input.read(dt)
-  const disconnected=pad&&!c.connected;pad=c.connected
+  if(pad&&!c.connected&&mode==='play')beginHold()
+  if(pad!==c.connected){pad=c.connected;showDesktopControl()}
   const edge=c.padEdges
   if(mode==='play'){
-   if(disconnected)suspend()
+   if(holding)recover(c)
    else if(c.pause)gameMenu('pause')
    else tick(dt,c)
   }else{
@@ -382,7 +424,6 @@ scene.executeWhenReady(()=>{
     if(edge&1)option('quality')
    }else{
     if(edge&16)settingsPanel(true)
-    else if(edge&32)fullscreen()
     else if(edge&4)secondary()
     else if(c.confirm||mode==='pause'&&c.pause)start(!pad&&c.pause)
    }

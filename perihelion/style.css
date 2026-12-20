@@ -69,3 +69,5 @@ footer button{padding:.8em 0;color:#d8e4f1}
 #pickup{left:50%;bottom:17%;transform:translateX(-50%);color:#6fffc6;font-size:1em;white-space:nowrap}
 #weapon{color:var(--accent,white)}
 #menu:has(#options:not([hidden])){background:linear-gradient(90deg,#030910fa,#061426df 57%,#02081566)}
+
+#reconnect{top:43%;left:50%;transform:translate(-50%,-50%);max-width:77%;padding:1em 1.4em;background:#050b1aeb;color:#eef8ff;text-align:center;line-height:1.65;letter-spacing:.04em}

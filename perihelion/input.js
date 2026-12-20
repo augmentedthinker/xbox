@@ -58,7 +58,9 @@ export function createInput(canvas) {
 
   function read(dt) {
     let pad;
-    if (!doc.hidden && (!interrupted || doc.hasFocus())) {
+    // Xbox Edge can keep hasFocus() false after a browser fullscreen switch.
+    // Keep reading the visible page's controller so recovery is possible.
+    if (!doc.hidden) {
       try {
         const pads = Array.from(win.navigator.getGamepads?.() || [])
           .filter(p => p && p.connected && p.mapping === 'standard');
@@ -88,6 +90,9 @@ export function createInput(canvas) {
     const seconds = Math.max(0, Math.min(dt, 0.1));
     const down = i => !!(held & (1 << i));
     const edge = i => !!(pressed & (1 << i));
+    // Edge owns View and Menu. Ignore any simultaneous button edges it
+    // exposes when switching display or controller modes.
+    const browserControl = down(8) || down(9);
     const frame = {
       x: x / length, z: z / length,
       yaw: mouseX * 0.002 + turn * seconds * 3.2,
@@ -97,11 +102,12 @@ export function createInput(canvas) {
       crouch: keys.has('KeyC') || keys.has('ControlLeft') || down(1),
       sprint: keys.has('ShiftLeft') || keys.has('ShiftRight') || down(10),
       reload: edges.has('KeyR') || edge(2),
-      pause: edges.has('Tab') || edge(13) || edge(3),
-      confirm: edge(0),
+      pause: !browserControl && (edge(13) || (!pad && edges.has('Tab'))),
+      confirm: !browserControl && edge(0),
+      browserControl,
       connected: !!pad,
       padLook: !!(turn || tilt) && !mouseX && !mouseY,
-      padEdges: pressed,
+      padEdges: browserControl ? 0 : pressed,
       pulse: edge(4) || edges.has('KeyQ'),
     };
     edges.clear();
