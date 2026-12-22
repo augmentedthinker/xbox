@@ -1,7 +1,7 @@
-import {wallDistance} from './rooms.js?v=7'
-// PERIHELION • 01 / Glasshouse — Combat System (Carbon · Vault)
-// Wave director, procedural solar-observatory drones, dodgeable plasma bolts,
-// controller-first hitscan bullet magnetism, and low-draw-call instanced FX.
+import {wallDistance} from './rooms.js?v=8'
+// PERIHELION • 08 — Combat System (Carbon base; Helium / Atrium silhouette, face & telegraph redesign)
+// Wave director, four distinct solar-observatory drone archetypes with expressive visors/faces,
+// multi-stage charge & damage tells, dodgeable plasma bolts, hitscan magnetism, and instanced FX.
 
 export function createCombat(scene) {
   const B = globalThis.BABYLON;
@@ -19,26 +19,32 @@ export function createCombat(scene) {
   const BOUNDS = { minX: -11.8, maxX: 11.8, minZ: -11.6, maxZ: 11.4, minY: 1.55, maxY: 6.1 };
   const BOLT_LIMITS = { x: 13.85, z: 13.85, minY: 0.08, maxY: 8.85 };
 
-  // Palette aligned with Glasshouse brief: bone ceramic, graphite, safety orange, ice blue.
+  // Palette aligned with Glasshouse & four-sector read: crisp ceramic, deep obsidian faces, vivid accents.
   const COL = {
-    bone: new B.Color4(0.925, 0.902, 0.863, 1),
-    boneShade: new B.Color4(0.79, 0.765, 0.72, 1),
-    graphite: new B.Color4(0.145, 0.165, 0.195, 1),
-    graphiteMid: new B.Color4(0.235, 0.265, 0.31, 1),
-    orange: new B.Color4(1.0, 0.365, 0.12, 1),
-    amber: new B.Color4(1.0, 0.64, 0.18, 1),
-    ice: new B.Color4(0.46, 0.91, 1.0, 1),
+    bone: new B.Color4(0.94, 0.915, 0.87, 1),
+    boneWarm: new B.Color4(0.96, 0.90, 0.78, 1),
+    boneShade: new B.Color4(0.76, 0.74, 0.70, 1),
+    obsidian: new B.Color4(0.055, 0.068, 0.09, 1),
+    graphite: new B.Color4(0.135, 0.155, 0.19, 1),
+    graphiteMid: new B.Color4(0.24, 0.275, 0.33, 1),
+    steel: new B.Color4(0.46, 0.51, 0.58, 1),
+    orange: new B.Color4(1.0, 0.35, 0.10, 1),
+    crimson: new B.Color4(0.96, 0.18, 0.26, 1),
+    amber: new B.Color4(1.0, 0.68, 0.18, 1),
+    gold: new B.Color4(0.96, 0.80, 0.38, 1),
+    ice: new B.Color4(0.42, 0.91, 1.0, 1),
+    violet: new B.Color4(0.68, 0.45, 0.98, 1),
     hotWhite: new B.Color4(1.0, 0.98, 0.94, 1),
-    darkCollar: new B.Color4(0.12, 0.08, 0.09, 1),
+    darkCollar: new B.Color4(0.09, 0.05, 0.06, 1),
   };
 
   // --- Shared Materials (created once, zero per-frame allocations) ---
   const matHull = new B.StandardMaterial("peri_combat_hull", scene);
   matHull.diffuseColor = new B.Color3(1, 1, 1);
-  // Subtle ambient/emissive lift keeps bone & graphite crisp when backlit by the +Z star.
-  matHull.emissiveColor = new B.Color3(0.23, 0.24, 0.27);
-  matHull.specularColor = new B.Color3(0.52, 0.5, 0.46);
-  matHull.specularPower = 38;
+  // Crisp emissive lift keeps bone ceramic & dark visors legible even when backlit by the +Z star.
+  matHull.emissiveColor = new B.Color3(0.27, 0.28, 0.32);
+  matHull.specularColor = new B.Color3(0.66, 0.63, 0.58);
+  matHull.specularPower = 40;
   matHull.backFaceCulling = true;
 
   function makeUnlitMat(name, r, g, b, alpha = 1) {
@@ -47,20 +53,39 @@ export function createCombat(scene) {
     m.emissiveColor = new B.Color3(r, g, b);
     m.diffuseColor = new B.Color3(0, 0, 0);
     m.specularColor = new B.Color3(0, 0, 0);
-    if (alpha < 1) {
-      m.alpha = alpha;
-    }
+    if (alpha < 1) m.alpha = alpha;
     return m;
   }
 
-  const matCoreIce = makeUnlitMat("peri_core_ice", 0.42, 0.9, 1.0);
-  const matCoreWarden = makeUnlitMat("peri_core_warden", 0.62, 0.95, 1.0);
-  const matCoreCharge = makeUnlitMat("peri_core_charge", 1.0, 0.4, 0.1);
+  // Distinct per-archetype idle optic/face materials so silhouettes read instantly at a glance
+  const matCoreScout = makeUnlitMat("peri_core_ice", 0.36, 0.92, 1.0);
+  const matCoreStriker = makeUnlitMat("peri_core_striker", 1.0, 0.24, 0.46);
+  const matCoreWarden = makeUnlitMat("peri_core_warden", 0.62, 0.86, 1.0);
+  const matCoreRegent = makeUnlitMat("peri_core_regent", 0.82, 0.52, 1.0);
+  const matCoreRegentRage = makeUnlitMat("peri_core_regent_rage", 1.0, 0.20, 0.14);
+
+  // Universal combat state materials (same visual language across every sector & drone)
+  const matCoreCharge = makeUnlitMat("peri_core_charge", 1.0, 0.48, 0.08);
+  const matCoreImminent = makeUnlitMat("peri_core_imminent", 1.0, 0.92, 0.55);
+  const matCoreDamaged = makeUnlitMat("peri_core_damaged", 1.0, 0.28, 0.12);
   const matCoreFlash = makeUnlitMat("peri_core_flash", 1.0, 1.0, 1.0);
-  const matTelegraph = makeUnlitMat("peri_telegraph", 1.0, 0.46, 0.14, 0.78);
+  const matCoreStun = makeUnlitMat("peri_core_stun", 0.32, 0.94, 1.0);
+
+  const matTelegraph = makeUnlitMat("peri_telegraph", 1.0, 0.50, 0.10, 0.88);
+  const matTelegraphHot = makeUnlitMat("peri_telegraph_hot", 1.0, 0.94, 0.68, 0.98);
+  const matTelegraphCone = makeUnlitMat("peri_telegraph_cone", 1.0, 0.42, 0.08, 0.30);
+  const matTelegraphConeHot = makeUnlitMat("peri_telegraph_cone_hot", 1.0, 0.88, 0.46, 0.48);
+
+  const matCrownOuter = makeUnlitMat("peri_crown_outer", 0.72, 0.86, 1.0);
+  const matCrownMid = makeUnlitMat("peri_crown_mid", 1.0, 0.44, 0.12);
+  const matCrownRage = makeUnlitMat("peri_crown_rage", 1.0, 0.16, 0.12);
+
   const matBolt = makeUnlitMat("peri_bolt_unlit", 1.0, 1.0, 1.0);
-  const matSpark = makeUnlitMat("peri_spark_unlit", 1.0, 0.56, 0.18);
-  const matShock = makeUnlitMat("peri_shock_unlit", 1.0, 0.74, 0.36, 0.72);
+  const matSpark = makeUnlitMat("peri_spark_unlit", 1.0, 0.62, 0.18);
+  const matSparkRage = makeUnlitMat("peri_spark_rage", 1.0, 0.28, 0.20);
+  const matSmoke = makeUnlitMat("peri_smoke_unlit", 0.12, 0.12, 0.15, 0.72);
+  const matShock = makeUnlitMat("peri_shock_unlit", 1.0, 0.76, 0.36, 0.76);
+  const matShockRage = makeUnlitMat("peri_shock_rage", 1.0, 0.28, 0.22, 0.82);
 
   // --- Geometry Baking Helpers (vertex-colored merged master templates) ---
   function paintMesh(mesh, color4) {
@@ -85,272 +110,470 @@ export function createCombat(scene) {
     return mesh;
   }
 
-  function mergeTemplate(name, parts, material) {
-    for (const p of parts) {
-      p.computeWorldMatrix(true);
-    }
+  function mergeTemplate(name, parts, material, useVertexColors = true) {
+    for (const p of parts) p.computeWorldMatrix(true);
     const merged = B.Mesh.MergeMeshes(parts, true, true, undefined, false, false);
     merged.name = name;
     merged.material = material;
-    merged.useVertexColors = true;
+    merged.useVertexColors = useVertexColors;
     merged.alwaysSelectAsActiveMesh = false;
     configureNonInteractive(merged);
     merged.setEnabled(false);
     return merged;
   }
 
-  // 1. Heliostat Scout Hull & Ring
+  // Helper to orient a cylinder along +Z easily
+  function zCyl(opts, x, y, z, col, parts) {
+    const m = B.MeshBuilder.CreateCylinder("p", opts, scene);
+    m.rotation.x = Math.PI * 0.5;
+    m.position.set(x, y, z);
+    parts.push(paintMesh(m, col));
+    return m;
+  }
+
+  function box(w, h, d, x, y, z, rx, ry, rz, col, parts) {
+    const m = B.MeshBuilder.CreateBox("p", { width: w, height: h, depth: d }, scene);
+    m.position.set(x, y, z);
+    if (rx || ry || rz) m.rotation.set(rx, ry, rz);
+    parts.push(paintMesh(m, col));
+    return m;
+  }
+
+  // =========================================================================
+  // 1. SCOUT — "Heliostat Moth" (round owl/cyclops face, swept bunny/antenna ears)
+  // =========================================================================
   function buildScoutHullTemplate() {
     const parts = [];
-    // Upper bone-ceramic carapace dome
-    const dome = B.MeshBuilder.CreateSphere("p", { diameterX: 0.96, diameterY: 0.42, diameterZ: 0.9, segments: 12 }, scene);
-    dome.position.y = 0.06;
-    parts.push(paintMesh(dome, COL.bone));
+    // Crisp spherical-egg bone carapace with slightly arched crest
+    const helm = B.MeshBuilder.CreateSphere("p", { diameterX: 0.92, diameterY: 0.68, diameterZ: 0.88, segments: 12 }, scene);
+    helm.position.set(0, 0.04, -0.02);
+    parts.push(paintMesh(helm, COL.bone));
 
-    // Graphite mid-chassis & recessed optic brow
-    const corePod = B.MeshBuilder.CreateCylinder("p", { diameterTop: 0.64, diameterBottom: 0.46, height: 0.28, tessellation: 12 }, scene);
-    corePod.position.y = -0.06;
-    parts.push(paintMesh(corePod, COL.graphite));
+    // Dark recessed obsidian faceplate so the single cyclops lens pops hard
+    const mask = B.MeshBuilder.CreateSphere("p", { diameterX: 0.72, diameterY: 0.42, diameterZ: 0.34, segments: 10 }, scene);
+    mask.position.set(0, 0.02, 0.33);
+    parts.push(paintMesh(mask, COL.obsidian));
 
-    // Forward dark optic barrel collar (+Z local forward)
-    const snout = B.MeshBuilder.CreateCylinder("p", { diameterTop: 0.34, diameterBottom: 0.38, height: 0.28, tessellation: 12 }, scene);
-    snout.rotation.x = Math.PI * 0.5;
-    snout.position.set(0, -0.01, 0.32);
-    parts.push(paintMesh(snout, COL.graphiteMid));
+    // Clean graphite helmet brow framing the dark visor (replaces boxy tan bar)
+    box(0.62, 0.06, 0.22, 0, 0.23, 0.30, 0.16, 0, 0, COL.graphiteMid, parts);
+    // Subtle chin sensor lip
+    box(0.36, 0.065, 0.20, 0, -0.19, 0.30, -0.14, 0, 0, COL.graphiteMid, parts);
 
-    // Twin swept ceramic cheek cowls + safety-orange wingtips
+    // Expressive protruding optic bezel ring
+    zCyl({ diameterTop: 0.32, diameterBottom: 0.38, height: 0.18, tessellation: 14 }, 0, 0.02, 0.41, COL.graphiteMid, parts);
+
+    // Retaining rings, a recessed aperture and paired glints in the optic.
+    for(const [diameter,z,c] of [[.308,.496,COL.steel],[.281,.505,COL.obsidian],[.265,.509,COL.ice]]){
+      zCyl({diameter,height:.012,tessellation:24},0,.02,z,c,parts);
+    }
+    zCyl({diameter:.119,height:.019,tessellation:24},0,.02,.57,COL.obsidian,parts);
+    zCyl({diameter:.052,height:.006,tessellation:12},.034,.055,.582,COL.hotWhite,parts);
+    zCyl({diameter:.018,height:.006,tessellation:10},-.019,-.011,.582,COL.ice,parts);
+    for (const side of [-1,1]){
+      zCyl({diameter:.096,height:.034,tessellation:12},side*.435,-.1,.31,COL.steel,parts);
+      zCyl({diameter:.07,height:.04,tessellation:12},side*.435,-.1,.316,COL.obsidian,parts);
+      zCyl({diameter:.043,height:.044,tessellation:12},side*.435,-.1,.318,COL.amber,parts);
+      for(let j=0;j<4;j++)box(.011,.04,.016,side*(.177+.031*j),.24,.412,.16,0,0,j===0?COL.orange:COL.obsidian,parts);
+      for(let j=0;j<3;j++)box(.06,.015,.096,side*(.281+.008*j),.46+j*.033,-.08-j*.009,-.26,0,-side*.24,COL.steel,parts);
+      box(.10,.061,.116,side*.343,.696,-.148,-.26,0,-side*.24,COL.ice,parts);
+      box(.25,.018,.35,side*.572,.065,-.08,.08,side*.26,-side*.24,COL.graphite,parts);
+      for(let j=0;j<4;j++)box(.021,.019,.28,side*(.5+.042*j),.094-j*.009,-.074,.08,side*.26,-side*.24,COL.steel,parts);
+      box(.19,.02,.105,side*.61,-.04,.022,.08,side*.26,-side*.24,COL.orange,parts);
+    }
+    // Swept moth/ear wings + tall tilted radar antennae for instant "Scout" silhouette
     for (const side of [-1, 1]) {
-      const wing = B.MeshBuilder.CreateBox("p", { width: 0.42, height: 0.1, depth: 0.56 }, scene);
-      wing.position.set(side * 0.5, 0.01, -0.04);
-      wing.rotation.z = -side * 0.22;
-      wing.rotation.y = side * 0.18;
-      parts.push(paintMesh(wing, COL.boneShade));
-
-      const tip = B.MeshBuilder.CreateBox("p", { width: 0.12, height: 0.11, depth: 0.44 }, scene);
-      tip.position.set(side * 0.72, 0.05, -0.07);
-      tip.rotation.z = -side * 0.22;
-      tip.rotation.y = side * 0.18;
-      parts.push(paintMesh(tip, COL.orange));
+      box(0.46, 0.085, 0.48, side * 0.56, 0.02, -0.08, 0.08, side * 0.26, -side * 0.24, COL.boneShade, parts);
+      box(0.14, 0.10, 0.40, side * 0.78, 0.06, -0.13, 0.08, side * 0.26, -side * 0.24, COL.ice, parts);
+      // Cheek sensor pod
+      box(0.12, 0.12, 0.26, side * 0.42, -0.10, 0.18, 0, side * 0.2, 0, COL.graphite, parts);
+      // Upright curved-feel antenna ear
+      box(0.055, 0.44, 0.09, side * 0.28, 0.46, -0.08, -0.26, 0, -side * 0.24, COL.graphiteMid, parts);
+      box(0.075, 0.11, 0.11, side * 0.34, 0.66, -0.14, -0.26, 0, -side * 0.24, COL.orange, parts);
     }
 
-    // Ventral stabilizer keel
-    const keel = B.MeshBuilder.CreateBox("p", { width: 0.1, height: 0.24, depth: 0.38 }, scene);
-    keel.position.set(0, -0.24, -0.08);
-    parts.push(paintMesh(keel, COL.graphite));
-
+    // Small rear thruster pod
+    zCyl({ diameterTop: 0.34, diameterBottom: 0.24, height: 0.28, tessellation: 10 }, 0, -0.04, -0.46, COL.graphite, parts);
     return mergeTemplate("peri_tpl_scout_hull", parts, matHull);
+  }
+
+  function buildScoutVisorTemplate() {
+    // Expressive large cyclops lens + subtle twin side cheek pips
+    const parts = [];
+    const eye = B.MeshBuilder.CreateSphere("p", { diameterX: 0.24, diameterY: 0.24, diameterZ: 0.14, segments: 10 }, scene);
+    eye.position.set(0, 0.02, 0.50);
+    parts.push(eye);
+    for (const side of [-1, 1]) {
+      const pip = B.MeshBuilder.CreateBox("p", { width: 0.10, height: 0.045, depth: 0.06 }, scene);
+      pip.position.set(side * 0.24, -0.02, 0.44);
+      pip.rotation.z = side * 0.22;
+      parts.push(pip);
+    }
+    return mergeTemplate("peri_tpl_scout_visor", parts, matCoreScout, false);
   }
 
   function buildScoutRingTemplate() {
     const parts = [];
-    const torus = B.MeshBuilder.CreateTorus("p", { diameter: 1.24, thickness: 0.055, tessellation: 24 }, scene);
-    torus.rotation.x = 0.28;
+    // Hover-gimbal halo mounted cleanly below the faceplate so the cyclops visor stays 100% open
+    const torus = B.MeshBuilder.CreateTorus("p", { diameter: 1.56, thickness: 0.042, tessellation: 28 }, scene);
+    torus.position.y = -0.34;
+    torus.rotation.x = 0.14;
     parts.push(paintMesh(torus, COL.graphiteMid));
 
     for (let i = 0; i < 4; i++) {
       const ang = (i * Math.PI) / 2;
-      const node = B.MeshBuilder.CreateBox("p", { width: 0.11, height: 0.09, depth: 0.11 }, scene);
-      node.position.set(Math.cos(ang) * 0.62, Math.sin(ang) * 0.62 * Math.sin(0.28), Math.sin(ang) * 0.62 * Math.cos(0.28));
-      parts.push(paintMesh(node, i % 2 === 0 ? COL.orange : COL.ice));
+      const node = B.MeshBuilder.CreateBox("p", { width: 0.10, height: 0.10, depth: 0.10 }, scene);
+      node.position.set(Math.cos(ang) * 0.78, -0.34 - Math.sin(ang) * 0.78 * Math.sin(0.14), Math.sin(ang) * 0.78 * Math.cos(0.14));
+      node.rotation.z = Math.PI * 0.25;
+      parts.push(paintMesh(node, i % 2 === 0 ? COL.ice : COL.orange));
     }
     return mergeTemplate("peri_tpl_scout_ring", parts, matHull);
   }
 
-  // 2. Corona Striker Hull & Ring (sleek canted delta interceptor)
+  // =========================================================================
+  // 2. STRIKER — "Corona Mantis" (angular scowl face, swept razor V-wings, twin mandibles)
+  // =========================================================================
   function buildStrikerHullTemplate() {
     const parts = [];
-    const spine = B.MeshBuilder.CreateCylinder("p", { diameterTop: 0.18, diameterBottom: 0.56, height: 1.05, tessellation: 6 }, scene);
-    spine.rotation.x = Math.PI * 0.5;
-    spine.position.set(0, 0.03, -0.05);
-    parts.push(paintMesh(spine, COL.bone));
+    // Narrow armored arrowhead torso
+    const nose = B.MeshBuilder.CreateCylinder("p", { diameterTop: 0.14, diameterBottom: 0.62, height: 1.12, tessellation: 4 }, scene);
+    nose.rotation.x = Math.PI * 0.5;
+    nose.rotation.z = Math.PI * 0.25;
+    nose.scaling.set(1.15, 1.0, 0.72);
+    nose.position.set(0, 0.04, -0.02);
+    parts.push(paintMesh(nose, COL.bone));
 
-    const belly = B.MeshBuilder.CreateBox("p", { width: 0.44, height: 0.22, depth: 0.72 }, scene);
-    belly.position.set(0, -0.08, 0.02);
-    parts.push(paintMesh(belly, COL.graphite));
-
+    // Recessed obsidian angry visor faceplate
+    box(0.58, 0.24, 0.32, 0, 0.02, 0.28, 0.16, 0, 0, COL.obsidian, parts);
+    // Sharp overhanging V-brow hood for unmistakable hunter scowl
     for (const side of [-1, 1]) {
-      // Swept dihedral delta blade
-      const blade = B.MeshBuilder.CreateBox("p", { width: 0.66, height: 0.075, depth: 0.46 }, scene);
-      blade.position.set(side * 0.48, 0.06, -0.08);
-      blade.rotation.z = side * 0.32;
-      blade.rotation.y = -side * 0.34;
-      parts.push(paintMesh(blade, COL.bone));
+      box(0.38, 0.085, 0.38, side * 0.19, 0.15, 0.30, 0.12, -side * 0.18, -side * 0.36, COL.bone, parts);
+      // Forward predator mandible / twin cannon lance
+      box(0.11, 0.13, 0.76, side * 0.29, -0.14, 0.34, 0.06, -side * 0.08, 0, COL.graphite, parts);
+      box(0.06, 0.07, 0.28, side * 0.29, -0.12, 0.66, 0.06, -side * 0.08, 0, COL.crimson, parts);
 
-      // Safety-orange leading edge chevron
-      const edge = B.MeshBuilder.CreateBox("p", { width: 0.58, height: 0.082, depth: 0.11 }, scene);
-      edge.position.set(side * 0.47, 0.065, 0.12);
-      edge.rotation.z = side * 0.32;
-      edge.rotation.y = -side * 0.34;
-      parts.push(paintMesh(edge, COL.orange));
-
-      // Underslung graphite pulse pod
-      const pod = B.MeshBuilder.CreateCylinder("p", { diameter: 0.12, height: 0.56, tessellation: 8 }, scene);
-      pod.rotation.x = Math.PI * 0.5;
-      pod.position.set(side * 0.22, -0.15, 0.18);
-      parts.push(paintMesh(pod, COL.graphiteMid));
+      // Swept high dihedral razor wing blades (distinct tall V silhouette!)
+      box(0.84, 0.07, 0.40, side * 0.56, 0.18, -0.14, -0.14, -side * 0.42, side * 0.52, COL.bone, parts);
+      box(0.76, 0.08, 0.11, side * 0.54, 0.20, 0.05, -0.14, -side * 0.42, side * 0.52, COL.orange, parts);
+      // Lower counter-blade fang
+      box(0.46, 0.055, 0.28, side * 0.40, -0.22, -0.06, 0.12, -side * 0.28, -side * 0.44, COL.graphiteMid, parts);
     }
+
+    // Center jaw spine
+    box(0.24, 0.18, 0.48, 0, -0.16, 0.12, -0.14, 0, 0, COL.graphite, parts);
+    // Dorsal dorsal fin crest
+    box(0.08, 0.34, 0.58, 0, 0.26, -0.22, -0.35, 0, 0, COL.crimson, parts);
 
     return mergeTemplate("peri_tpl_striker_hull", parts, matHull);
   }
 
-  function buildStrikerRingTemplate() {
+  function buildStrikerVisorTemplate() {
+    // Fierce angled twin slit optics (scowling chevron eyes!) + tiny central nose spark
     const parts = [];
-    const ring = B.MeshBuilder.CreateTorus("p", { diameter: 0.96, thickness: 0.05, tessellation: 20 }, scene);
-    ring.rotation.z = Math.PI * 0.5;
-    parts.push(paintMesh(ring, COL.orange));
+    for (const side of [-1, 1]) {
+      const slit = B.MeshBuilder.CreateBox("p", { width: 0.24, height: 0.072, depth: 0.10 }, scene);
+      slit.position.set(side * 0.16, 0.03, 0.46);
+      slit.rotation.set(0, -side * 0.16, -side * 0.36);
+      parts.push(slit);
+    }
+    const core = B.MeshBuilder.CreateBox("p", { width: 0.09, height: 0.11, depth: 0.11 }, scene);
+    core.position.set(0, -0.06, 0.47);
+    core.rotation.z = Math.PI * 0.25;
+    parts.push(core);
+    return mergeTemplate("peri_tpl_striker_visor", parts, matCoreStriker, false);
+  }
 
-    const inner = B.MeshBuilder.CreateTorus("p", { diameter: 0.78, thickness: 0.04, tessellation: 18 }, scene);
-    inner.rotation.x = Math.PI * 0.5;
-    parts.push(paintMesh(inner, COL.graphiteMid));
+  function buildStrikerRingTemplate() {
+    // Turbine blade-ring mounted cleanly behind the fuselage so it never clips the V-brow
+    const parts = [];
+    const ring = B.MeshBuilder.CreateTorus("p", { diameter: 1.24, thickness: 0.048, tessellation: 24 }, scene);
+    ring.rotation.x = Math.PI * 0.5;
+    ring.position.z = -0.34;
+    parts.push(paintMesh(ring, COL.crimson));
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      const fin = B.MeshBuilder.CreateBox("p", { width: 0.08, height: 0.22, depth: 0.14 }, scene);
+      fin.position.set(Math.cos(a) * 0.64, Math.sin(a) * 0.64, -0.34);
+      fin.rotation.z = a + Math.PI * 0.5;
+      parts.push(paintMesh(fin, i % 2 === 0 ? COL.orange : COL.graphiteMid));
+    }
     return mergeTemplate("peri_tpl_striker_ring", parts, matHull);
   }
 
-  // 3. Perihelion Warden Hull & Dual Gyro Halo (command solar sentinel, 4 HP)
+  // =========================================================================
+  // 3. WARDEN — "Perihelion Lantern Sentinel" (broad shoulder shields, stern tri-optic face)
+  // =========================================================================
   function buildWardenHullTemplate() {
     const parts = [];
-    const crown = B.MeshBuilder.CreateCylinder("p", { diameterTop: 0.72, diameterBottom: 1.24, height: 0.36, tessellation: 8 }, scene);
-    crown.position.y = 0.24;
+    // Tall octagonal armored monolith torso
+    const crown = B.MeshBuilder.CreateCylinder("p", { diameterTop: 0.62, diameterBottom: 1.18, height: 0.40, tessellation: 8 }, scene);
+    crown.position.y = 0.42;
     parts.push(paintMesh(crown, COL.bone));
 
-    const chin = B.MeshBuilder.CreateCylinder("p", { diameterTop: 1.18, diameterBottom: 0.62, height: 0.34, tessellation: 8 }, scene);
-    chin.position.y = -0.24;
+    const mid = B.MeshBuilder.CreateCylinder("p", { diameter: 0.94, height: 0.52, tessellation: 8 }, scene);
+    parts.push(paintMesh(mid, COL.obsidian));
+
+    const chin = B.MeshBuilder.CreateCylinder("p", { diameterTop: 1.12, diameterBottom: 0.54, height: 0.36, tessellation: 8 }, scene);
+    chin.position.y = -0.38;
     parts.push(paintMesh(chin, COL.boneShade));
 
-    const coreHousing = B.MeshBuilder.CreateCylinder("p", { diameter: 0.88, height: 0.34, tessellation: 12 }, scene);
-    parts.push(paintMesh(coreHousing, COL.graphite));
+    // Broad armored command brow & notched crest (cleanly above the tri-optic visor)
+    box(0.88, 0.11, 0.26, 0, 0.23, 0.44, 0, 0, 0, COL.orange, parts);
+    box(0.26, 0.26, 0.30, 0, 0.62, 0.08, -0.14, 0, 0, COL.bone, parts);
+    box(0.10, 0.30, 0.20, 0, 0.70, 0.16, -0.14, 0, 0, COL.gold, parts);
 
-    const visorFrame = B.MeshBuilder.CreateBox("p", { width: 0.68, height: 0.12, depth: 0.22 }, scene);
-    visorFrame.position.set(0, 0.14, 0.42);
-    parts.push(paintMesh(visorFrame, COL.orange));
+    // Lower furnace jaw grille
+    for (let j = -1; j <= 1; j++) {
+      box(0.08, 0.18, 0.18, j * 0.16, -0.28, 0.45, 0, 0, 0, COL.graphiteMid, parts);
+    }
 
-    // Four symmetrical solar-collector shield vanes
-    for (let i = 0; i < 4; i++) {
-      const ang = (i * Math.PI) / 2 + Math.PI * 0.25;
-      const vane = B.MeshBuilder.CreateBox("p", { width: 0.22, height: 0.62, depth: 0.36 }, scene);
-      vane.position.set(Math.cos(ang) * 0.68, 0, Math.sin(ang) * 0.68);
-      vane.rotation.y = -ang;
-      parts.push(paintMesh(vane, i < 2 ? COL.bone : COL.graphiteMid));
-
-      const trim = B.MeshBuilder.CreateBox("p", { width: 0.08, height: 0.56, depth: 0.09 }, scene);
-      trim.position.set(Math.cos(ang) * 0.82, 0, Math.sin(ang) * 0.82);
-      trim.rotation.y = -ang;
-      parts.push(paintMesh(trim, COL.orange));
+    // Four monumental floating shield pylons bracketing the body (wide square sentinel read!)
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const px = sx * (sz > 0 ? 0.86 : 0.68);
+        const pz = sz * 0.36;
+        box(0.24, 0.92, 0.32, px, 0, pz, 0, sx * sz * 0.26, -sx * 0.08, sz > 0 ? COL.bone : COL.graphiteMid, parts);
+        box(0.28, 0.12, 0.36, px, 0.34, pz, 0, sx * sz * 0.26, -sx * 0.08, COL.orange, parts);
+        box(0.28, 0.10, 0.36, px, -0.34, pz, 0, sx * sz * 0.26, -sx * 0.08, COL.graphite, parts);
+      }
     }
 
     return mergeTemplate("peri_tpl_warden_hull", parts, matHull);
   }
 
-  function buildWardenRingTemplate() {
+  function buildWardenVisorTemplate() {
+    // Calm stern horizontal triad of glowing optics + lower furnace slit mouth
     const parts = [];
-    const outer = B.MeshBuilder.CreateTorus("p", { diameter: 1.66, thickness: 0.065, tessellation: 28 }, scene);
-    outer.rotation.x = 0.38;
+    for (let j = -1; j <= 1; j++) {
+      const eye = B.MeshBuilder.CreateBox("p", { width: j === 0 ? 0.22 : 0.15, height: j === 0 ? 0.14 : 0.10, depth: 0.12 }, scene);
+      eye.position.set(j * 0.26, 0.06, 0.50);
+      eye.rotation.y = j * 0.14;
+      parts.push(eye);
+    }
+    const mouth = B.MeshBuilder.CreateBox("p", { width: 0.44, height: 0.085, depth: 0.10 }, scene);
+    mouth.position.set(0, -0.14, 0.50);
+    parts.push(mouth);
+    return mergeTemplate("peri_tpl_warden_visor", parts, matCoreWarden, false);
+  }
+
+  function buildWardenRingTemplate() {
+    // Sovereign upper halo + lower stabilizer pedestal keep the tri-optic face 100% unobstructed
+    const parts = [];
+    const outer = B.MeshBuilder.CreateTorus("p", { diameter: 2.28, thickness: 0.068, tessellation: 32 }, scene);
+    outer.position.y = -0.62;
     parts.push(paintMesh(outer, COL.graphiteMid));
 
-    const cross = B.MeshBuilder.CreateTorus("p", { diameter: 1.48, thickness: 0.05, tessellation: 24 }, scene);
-    cross.rotation.z = 0.45;
-    cross.rotation.x = -0.35;
-    parts.push(paintMesh(cross, COL.orange));
+    const crownHalo = B.MeshBuilder.CreateTorus("p", { diameter: 1.56, thickness: 0.055, tessellation: 28 }, scene);
+    crownHalo.position.y = 0.72;
+    parts.push(paintMesh(crownHalo, COL.orange));
 
     for (let i = 0; i < 6; i++) {
       const a = (i * Math.PI) / 3;
-      const pip = B.MeshBuilder.CreateBox("p", { width: 0.13, height: 0.13, depth: 0.13 }, scene);
-      pip.position.set(Math.cos(a) * 0.83, Math.sin(a) * 0.83 * Math.sin(0.38), Math.sin(a) * 0.83 * Math.cos(0.38));
-      parts.push(paintMesh(pip, i % 2 === 0 ? COL.amber : COL.bone));
+      const pip = B.MeshBuilder.CreateBox("p", { width: 0.15, height: 0.15, depth: 0.15 }, scene);
+      pip.position.set(Math.cos(a) * 1.14, -0.62, Math.sin(a) * 1.14);
+      parts.push(paintMesh(pip, i % 2 === 0 ? COL.gold : COL.bone));
     }
     return mergeTemplate("peri_tpl_warden_ring", parts, matHull);
   }
 
-  // 4. High-visibility Dodgeable Plasma Bolt Templates (white core + orange fins + dark contrast collar)
+  // =========================================================================
+  // 4. REGENT (BOSS) — "Solar Sovereign" (dedicated winged cathedral hull & masked face!)
+  // =========================================================================
+  function buildRegentHullTemplate() {
+    const parts = [];
+    // Tall monumental core torso
+    const core = B.MeshBuilder.CreateCylinder("p", { diameterTop: 1.85, diameterBottom: 1.35, height: 2.0, tessellation: 8 }, scene);
+    parts.push(paintMesh(core, COL.graphite));
+
+    // Upper bone-and-gold chest armor collar
+    const chest = B.MeshBuilder.CreateCylinder("p", { diameterTop: 2.55, diameterBottom: 1.95, height: 0.95, tessellation: 8 }, scene);
+    chest.position.y = 0.95;
+    parts.push(paintMesh(chest, COL.boneWarm));
+
+    // Lower cathedral keel
+    const keel = B.MeshBuilder.CreateCylinder("p", { diameterTop: 1.85, diameterBottom: 0.52, height: 1.45, tessellation: 8 }, scene);
+    keel.position.y = -1.45;
+    parts.push(paintMesh(keel, COL.boneShade));
+
+    // Deep obsidian sovereign faceplate mask + fierce angled armored brow horns
+    box(1.52, 1.32, 0.68, 0, 0.22, 0.90, 0.06, 0, 0, COL.obsidian, parts);
+    // Tapered angular crown crest framing the sovereign eyes
+    for (const side of [-1, 1]) {
+      box(0.86, 0.24, 0.44, side * 0.48, 0.64, 1.06, 0.08, -side * 0.14, -side * 0.26, COL.boneWarm, parts);
+      box(0.78, 0.10, 0.26, side * 0.46, 0.54, 1.24, 0.08, -side * 0.14, -side * 0.26, COL.gold, parts);
+      // Swept sculpted cheek plates narrowing toward the chin
+      box(0.30, 1.38, 0.62, side * 0.84, 0.14, 0.78, 0.06, -side * 0.24, side * 0.16, COL.boneWarm, parts);
+      box(0.14, 1.44, 0.26, side * 0.98, 0.14, 0.94, 0.06, -side * 0.24, side * 0.16, COL.gold, parts);
+
+      // Swept seraphic cathedral wings (connected via shoulder struts)
+      for (let w = 0; w < 3; w++) {
+        const spanX = 1.95 + w * 0.68;
+        const wingY = 0.85 - w * 0.54;
+        const wingZ = -0.35 - w * 0.20;
+        const len = 1.95 - w * 0.26;
+        box(len, 0.40 - w * 0.04, 0.26, side * spanX, wingY, wingZ, 0.08, -side * (0.28 + w * 0.06), side * (0.34 - w * 0.18), w === 1 ? COL.graphiteMid : COL.boneWarm, parts);
+        box(len * 0.88, 0.12, 0.30, side * spanX, wingY + 0.17, wingZ + 0.02, 0.08, -side * (0.28 + w * 0.06), side * (0.34 - w * 0.18), w === 0 ? COL.gold : COL.orange, parts);
+      }
+
+      // Twin heavy artillery pods flanking lower jaw
+      zCyl({ diameterTop: 0.42, diameterBottom: 0.54, height: 1.55, tessellation: 10 }, side * 1.48, -0.52, 0.72, COL.graphiteMid, parts);
+      zCyl({ diameterTop: 0.48, diameterBottom: 0.48, height: 0.22, tessellation: 10 }, side * 1.48, -0.52, 1.46, COL.orange, parts);
+    }
+
+    // Sharp sunburst solar halo spikes behind the brow (no boxy fries!)
+    for (let k = -3; k <= 3; k++) {
+      const ang = k * 0.36;
+      const len = 1.48 - Math.abs(k) * 0.18;
+      const spike = B.MeshBuilder.CreateCylinder("p", { diameterTop: 0.05, diameterBottom: 0.30, height: len, tessellation: 4 }, scene);
+      spike.position.set(Math.sin(ang) * (1.28 + len * 0.36), 1.05 + Math.cos(ang) * (0.72 + len * 0.36), -0.18 - Math.abs(k) * 0.05);
+      spike.rotation.z = -ang;
+      spike.rotation.x = -0.18;
+      parts.push(paintMesh(spike, Math.abs(k) % 2 === 0 ? COL.gold : COL.orange));
+    }
+
+    return mergeTemplate("peri_tpl_regent_hull", parts, matHull);
+  }
+
+  function buildRegentVisorTemplate() {
+    // Sovereign mask: fierce slanted dual eyes + glowing crown gem + furnace jaw bars
+    const parts = [];
+    for (const side of [-1, 1]) {
+      const eye = B.MeshBuilder.CreateBox("p", { width: 0.56, height: 0.16, depth: 0.18 }, scene);
+      eye.position.set(side * 0.40, 0.28, 1.25);
+      eye.rotation.set(0, -side * 0.14, -side * 0.30);
+      parts.push(eye);
+    }
+    const third = B.MeshBuilder.CreateBox("p", { width: 0.22, height: 0.28, depth: 0.20 }, scene);
+    third.position.set(0, 0.70, 1.26);
+    third.rotation.z = Math.PI * 0.25;
+    parts.push(third);
+    const mouth = B.MeshBuilder.CreateBox("p", { width: 0.86, height: 0.18, depth: 0.18 }, scene);
+    mouth.position.set(0, -0.20, 1.25);
+    parts.push(mouth);
+    return mergeTemplate("peri_tpl_regent_visor", parts, matCoreRegent, false);
+  }
+
+  function buildRegentRingTemplate() {
+    // Dedicated armored celestial astrolabe ring (wide enough to frame the cathedral wings cleanly)
+    const parts = [];
+    const outer = B.MeshBuilder.CreateTorus("p", { diameter: 7.4, thickness: 0.14, tessellation: 44 }, scene);
+    outer.position.y = -2.25;
+    parts.push(paintMesh(outer, COL.graphiteMid));
+
+    const inner = B.MeshBuilder.CreateTorus("p", { diameter: 4.8, thickness: 0.11, tessellation: 38 }, scene);
+    inner.position.y = 2.65;
+    parts.push(paintMesh(inner, COL.gold));
+
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      box(0.32, 0.42, 0.28, Math.cos(a) * 3.7, -2.25, Math.sin(a) * 3.7, 0, -a, 0, i % 2 === 0 ? COL.orange : COL.boneWarm, parts);
+    }
+    return mergeTemplate("peri_tpl_regent_ring", parts, matHull);
+  }
+
+  // 5. High-visibility Dodgeable Plasma Bolt Templates
   function buildBoltTemplate(name, shroudColor, finColor, scale = 1) {
     const parts = [];
-    const needle = B.MeshBuilder.CreateCylinder(
-      "p",
-      { diameterTop: 0.07 * scale, diameterBottom: 0.17 * scale, height: 0.78 * scale, tessellation: 8 },
-      scene
-    );
-    needle.rotation.x = Math.PI * 0.5;
-    needle.position.z = 0.06 * scale;
-    parts.push(paintMesh(needle, COL.hotWhite));
-
-    const head = B.MeshBuilder.CreateSphere("p", { diameter: 0.28 * scale, segments: 8 }, scene);
-    head.position.z = 0.24 * scale;
+    zCyl({ diameterTop: 0.08 * scale, diameterBottom: 0.19 * scale, height: 0.82 * scale, tessellation: 8 }, 0, 0, 0.06 * scale, COL.hotWhite, parts);
+    const head = B.MeshBuilder.CreateSphere("p", { diameter: 0.30 * scale, segments: 8 }, scene);
+    head.position.z = 0.26 * scale;
     parts.push(paintMesh(head, shroudColor));
-
-    // Contrast collar ensures crisp readability even directly in front of the blazing +Z solar disc.
-    const collar = B.MeshBuilder.CreateTorus(
-      "p",
-      { diameter: 0.34 * scale, thickness: 0.055 * scale, tessellation: 14 },
-      scene
-    );
+    const collar = B.MeshBuilder.CreateTorus("p", { diameter: 0.38 * scale, thickness: 0.06 * scale, tessellation: 14 }, scene);
     collar.rotation.x = Math.PI * 0.5;
     collar.position.z = 0.12 * scale;
     parts.push(paintMesh(collar, COL.darkCollar));
-
     for (let i = 0; i < 2; i++) {
-      const fin = B.MeshBuilder.CreateBox(
-        "p",
-        { width: 0.42 * scale, height: 0.045 * scale, depth: 0.86 * scale },
-        scene
-      );
-      fin.rotation.z = (i * Math.PI) / 2;
-      fin.position.z = -0.1 * scale;
-      parts.push(paintMesh(fin, finColor));
+      box(0.46 * scale, 0.048 * scale, 0.90 * scale, 0, 0, -0.1 * scale, 0, 0, (i * Math.PI) / 2, finColor, parts);
     }
-
     return mergeTemplate(name, parts, matBolt);
+  }
+
+  // 6. Upgraded Multi-part 3D Telegraph Reticle (ring + 4 crisp inward aperture ticks)
+  function buildTelegraphTemplate() {
+    const parts = [];
+    const ring = B.MeshBuilder.CreateTorus("p", { diameter: 0.96, thickness: 0.048, tessellation: 24 }, scene);
+    ring.rotation.x = Math.PI * 0.5;
+    parts.push(ring);
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      const tick = B.MeshBuilder.CreateBox("p", { width: 0.065, height: 0.18, depth: 0.05 }, scene);
+      tick.position.set(Math.cos(a) * 0.40, Math.sin(a) * 0.40, 0);
+      tick.rotation.z = a + Math.PI * 0.5;
+      parts.push(tick);
+    }
+    return mergeTemplate("peri_tpl_telegraph", parts, matTelegraph, false);
+  }
+
+  // Forward aiming lance cone so players spot a charging drone even from oblique angles
+  function buildTelegraphConeTemplate() {
+    const cone = B.MeshBuilder.CreateCylinder(
+      "peri_tpl_tel_cone",
+      { diameterTop: 0.05, diameterBottom: 0.52, height: 2.3, tessellation: 10 },
+      scene
+    );
+    cone.rotation.x = -Math.PI * 0.5;
+    cone.position.z = 1.15;
+    cone.bakeCurrentTransformIntoVertices();
+    cone.material = matTelegraphCone;
+    configureNonInteractive(cone);
+    cone.setEnabled(false);
+    return cone;
   }
 
   const tplHull = {
     scout: buildScoutHullTemplate(),
     striker: buildStrikerHullTemplate(),
     warden: buildWardenHullTemplate(),
+    regent: buildRegentHullTemplate(),
+  };
+  const tplVisor = {
+    scout: buildScoutVisorTemplate(),
+    striker: buildStrikerVisorTemplate(),
+    warden: buildWardenVisorTemplate(),
+    regent: buildRegentVisorTemplate(),
   };
   const tplRing = {
     scout: buildScoutRingTemplate(),
     striker: buildStrikerRingTemplate(),
     warden: buildWardenRingTemplate(),
+    regent: buildRegentRingTemplate(),
   };
 
   const tplBoltStd = buildBoltTemplate("peri_tpl_bolt_std", COL.orange, COL.orange, 1.0);
-  const tplBoltHeavy = buildBoltTemplate("peri_tpl_bolt_hvy", COL.amber, COL.orange, 1.18);
+  const tplBoltHeavy = buildBoltTemplate("peri_tpl_bolt_hvy", COL.amber, COL.crimson, 1.22);
 
-  const tplCoreBase = B.MeshBuilder.CreateSphere("peri_tpl_core", { diameter: 0.3, segments: 10 }, scene);
-  configureNonInteractive(tplCoreBase);
-  tplCoreBase.setEnabled(false);
+  const tplTelegraph = buildTelegraphTemplate();
+  const tplTelegraphCone = buildTelegraphConeTemplate();
 
-  const tplTelegraphRing = B.MeshBuilder.CreateTorus(
-    "peri_tpl_telegraph",
-    { diameter: 0.72, thickness: 0.045, tessellation: 20 },
-    scene
-  );
-  tplTelegraphRing.rotation.x = Math.PI * 0.5;
-  tplTelegraphRing.material = matTelegraph;
-  configureNonInteractive(tplTelegraphRing);
-  tplTelegraphRing.setEnabled(false);
-
-  // Armor debris shard & glowing plasma spark templates (1 draw call each via instances)
+  // Damage & destruction FX templates
   const tplArmorShard = mergeTemplate(
     "peri_tpl_shard",
     [
-      paintMesh(B.MeshBuilder.CreateBox("p", { width: 0.22, height: 0.06, depth: 0.16 }, scene), COL.bone),
-      paintMesh(
-        (() => {
-          const trim = B.MeshBuilder.CreateBox("p", { width: 0.08, height: 0.065, depth: 0.16 }, scene);
-          trim.position.x = 0.08;
-          return trim;
-        })(),
-        COL.orange
-      ),
+      paintMesh(B.MeshBuilder.CreateBox("p", { width: 0.24, height: 0.06, depth: 0.18 }, scene), COL.bone),
+      paintMesh((() => {
+        const trim = B.MeshBuilder.CreateBox("p", { width: 0.09, height: 0.068, depth: 0.18 }, scene);
+        trim.position.x = 0.08;
+        return trim;
+      })(), COL.orange),
     ],
     matHull
   );
 
-  const tplSpark = B.MeshBuilder.CreateBox("peri_tpl_spark", { width: 0.075, height: 0.075, depth: 0.28 }, scene);
+  const tplSpark = B.MeshBuilder.CreateBox("peri_tpl_spark", { width: 0.08, height: 0.08, depth: 0.30 }, scene);
   tplSpark.material = matSpark;
   configureNonInteractive(tplSpark);
   tplSpark.setEnabled(false);
 
-  const tplShock = B.MeshBuilder.CreateSphere("peri_tpl_shock", { diameter: 0.9, segments: 10 }, scene);
+  const tplSparkRage = B.MeshBuilder.CreateBox("peri_tpl_spark_rage", { width: 0.09, height: 0.09, depth: 0.34 }, scene);
+  tplSparkRage.material = matSparkRage;
+  configureNonInteractive(tplSparkRage);
+  tplSparkRage.setEnabled(false);
+
+  const tplSmoke = B.MeshBuilder.CreateBox("peri_tpl_smoke", { width: 0.18, height: 0.18, depth: 0.18 }, scene);
+  tplSmoke.material = matSmoke;
+  configureNonInteractive(tplSmoke);
+  tplSmoke.setEnabled(false);
+
+  const tplShock = B.MeshBuilder.CreateSphere("peri_tpl_shock", { diameter: 0.96, segments: 12 }, scene);
   tplShock.material = matShock;
   configureNonInteractive(tplShock);
   tplShock.setEnabled(false);
@@ -359,58 +582,75 @@ export function createCombat(scene) {
   const ARCHETYPES = {
     scout: {
       hp: 3,
-      hitRadius: 0.8,
-      visualRadius: 0.5,
-      coreZ: 0.38,
-      coreScale: 0.95,
+      hitRadius: 0.82,
+      visualRadius: 0.52,
+      coreZ: 0.52,
+      telScale: 0.95,
       speed: 2.55,
       weaveX: 2.8,
       weaveY: 0.55,
       weaveZ: 1.45,
       cooldownMin: 2.15,
       cooldownMax: 3.1,
-      telegraphDur: 0.56,
+      telegraphDur: 0.78,
       boltSpeed: 11.8,
       boltDamage: 14,
-      idleMat: matCoreIce,
+      idleMat: matCoreScout,
     },
     striker: {
       hp: 3,
-      hitRadius: 0.82,
-      visualRadius: 0.5,
-      coreZ: 0.36,
-      coreScale: 0.88,
+      hitRadius: 0.85,
+      visualRadius: 0.55,
+      coreZ: 0.50,
+      telScale: 1.05,
       speed: 3.65,
       weaveX: 4.2,
       weaveY: 0.75,
       weaveZ: 1.9,
       cooldownMin: 2.25,
       cooldownMax: 3.25,
-      telegraphDur: 0.52,
+      telegraphDur: 0.70,
       boltSpeed: 13.0,
       boltDamage: 13,
-      idleMat: matCoreIce,
+      idleMat: matCoreStriker,
     },
     warden: {
       hp: 4,
-      hitRadius: 1.0,
-      visualRadius: 0.66,
-      coreZ: 0.44,
-      coreScale: 1.32,
+      hitRadius: 1.04,
+      visualRadius: 0.74,
+      coreZ: 0.56,
+      telScale: 1.38,
       speed: 1.95,
       weaveX: 2.2,
       weaveY: 0.42,
       weaveZ: 1.1,
       cooldownMin: 2.75,
       cooldownMax: 3.7,
-      telegraphDur: 0.68,
+      telegraphDur: 0.82,
       boltSpeed: 12.2,
       boltDamage: 16,
       idleMat: matCoreWarden,
     },
+    regent: {
+      hp: 88,
+      hitRadius: 2.05,
+      visualRadius: 1.68,
+      coreZ: 1.36,
+      telScale: 2.5,
+      speed: 4.3,
+      weaveX: 6.0,
+      weaveY: 1.45,
+      weaveZ: 1.1,
+      cooldownMin: 0.84,
+      cooldownMax: 1.04,
+      telegraphDur: 0.58,
+      boltSpeed: 12.2,
+      boltDamage: 17,
+      idleMat: matCoreRegent,
+    },
   };
 
-  // --- Deterministic-friendly PRNG seeded on reset so runs feel lively yet reproducible ---
+  // --- Deterministic-friendly PRNG seeded on reset ---
   let rngState = 0x51f15e;
   function rand() {
     rngState = (rngState * 1664525 + 1013904223) >>> 0;
@@ -442,10 +682,9 @@ export function createCombat(scene) {
     return v < lo ? lo : v > hi ? hi : v;
   }
 
-  function spawnFxBurst(center, shardCount, sparkCount, withShock) {
-    // Cap total concurrent FX particles to keep draw/CPU overhead tiny.
-    if (fx.length > 96) {
-      const drop = fx.splice(0, fx.length - 64);
+  function spawnFxBurst(center, shardCount, sparkCount, withShock, rage = false, smokeCount = 0) {
+    if (fx.length > 110) {
+      const drop = fx.splice(0, fx.length - 74);
       for (const item of drop) item.mesh.dispose();
     }
 
@@ -453,11 +692,11 @@ export function createCombat(scene) {
       const m = tplArmorShard.createInstance("peri_fx_sh_" + nextId++);
       configureNonInteractive(m);
       m.position.copyFrom(center);
-      const s = randRange(0.75, 1.35);
+      const s = randRange(0.75, 1.4);
       m.scaling.set(s, s, s);
       m.rotation.set(randRange(0, 6.28), randRange(0, 6.28), randRange(0, 6.28));
       const theta = randRange(0, Math.PI * 2);
-      const up = randRange(1.2, 4.8);
+      const up = randRange(1.2, 4.9);
       const spd = randRange(2.4, 6.8);
       fx.push({
         kind: "shard",
@@ -465,18 +704,18 @@ export function createCombat(scene) {
         vel: new B.Vector3(Math.cos(theta) * spd, up, Math.sin(theta) * spd),
         rotVel: new B.Vector3(randRange(-9, 9), randRange(-9, 9), randRange(-9, 9)),
         age: 0,
-        life: randRange(0.45, 0.78),
+        life: randRange(0.45, 0.80),
         baseScale: s,
       });
     }
 
     for (let i = 0; i < sparkCount; i++) {
-      const m = tplSpark.createInstance("peri_fx_sp_" + nextId++);
+      const m = (rage ? tplSparkRage : tplSpark).createInstance("peri_fx_sp_" + nextId++);
       configureNonInteractive(m);
       m.position.copyFrom(center);
       const theta = randRange(0, Math.PI * 2);
       const elev = randRange(-0.6, 0.85);
-      const spd = randRange(5.0, 12.5);
+      const spd = randRange(5.0, 12.8);
       const vel = new B.Vector3(
         Math.cos(theta) * Math.cos(elev) * spd,
         Math.sin(elev) * spd + 1.2,
@@ -489,31 +728,51 @@ export function createCombat(scene) {
         vel,
         rotVel: null,
         age: 0,
-        life: randRange(0.18, 0.34),
-        baseScale: randRange(0.75, 1.3),
+        life: randRange(0.18, 0.36),
+        baseScale: randRange(0.75, 1.35),
+      });
+    }
+
+    for (let i = 0; i < smokeCount; i++) {
+      const m = tplSmoke.createInstance("peri_fx_sm_" + nextId++);
+      configureNonInteractive(m);
+      m.position.set(
+        center.x + randRange(-0.22, 0.22),
+        center.y + randRange(-0.18, 0.18),
+        center.z + randRange(-0.22, 0.22)
+      );
+      m.rotation.set(randRange(0, 6.28), randRange(0, 6.28), 0);
+      fx.push({
+        kind: "smoke",
+        mesh: m,
+        vel: new B.Vector3(randRange(-0.5, 0.5), randRange(1.2, 2.2), randRange(-0.5, 0.5)),
+        rotVel: new B.Vector3(randRange(-2, 2), randRange(-2, 2), 0),
+        age: 0,
+        life: randRange(0.38, 0.68),
+        baseScale: randRange(0.85, 1.55),
       });
     }
 
     if (withShock) {
       const shock = tplShock.clone("peri_fx_shock_" + nextId++);
+      shock.material = rage ? matShockRage : matShock;
       configureNonInteractive(shock);
       shock.setEnabled(true);
       shock.position.copyFrom(center);
-      shock.scaling.setAll(0.35);
+      shock.scaling.setAll(rage ? 0.65 : 0.35);
       fx.push({
         kind: "shock",
         mesh: shock,
         vel: null,
         rotVel: null,
         age: 0,
-        life: 0.26,
-        baseScale: 1,
+        life: rage ? 0.42 : 0.28,
+        baseScale: rage ? 2.4 : 1.0,
       });
     }
   }
 
   function computeWaveAnchor(index, count, waveNum, playerPos) {
-    // Frame Wave 1 cleanly across the +Z solar observation window; widen flanks in Waves 2 & 3.
     const t = count <= 1 ? 0.5 : index / (count - 1);
     const spreadX = waveNum === 1 ? 8.6 : waveNum === 2 ? 10.2 : 10.8;
     let x = (t - 0.5) * 2 * spreadX + randRange(-0.7, 0.7);
@@ -528,7 +787,6 @@ export function createCombat(scene) {
     }
     let y = 2.45 + (index % 3) * 0.85 + randRange(-0.22, 0.28);
 
-    // Keep fair spawn distance (>= 8.5m horizontally) from player's current position.
     const dx = x - playerPos.x;
     const dz = z - playerPos.z;
     const horiz = Math.hypot(dx, dz);
@@ -552,60 +810,81 @@ export function createCombat(scene) {
 
     for (let i = 0; i < plan.length; i++) {
       const type = plan[i];
-      const boss=type==='regent'
-      const base=ARCHETYPES[boss?'warden':type]
-      const spec={...base,hp:base.hp+Math.ceil(level*.6),boltSpeed:base.boltSpeed*(1+.047*level),
-        cooldownMin:base.cooldownMin-.1*level,cooldownMax:base.cooldownMax-.13*level,
-        speed:base.speed*(1+.085*level)}
-      if(boss)Object.assign(spec,{hp:88,hitRadius:1.9,visualRadius:1.55,weaveX:6,weaveY:1.45,
-        speed:4.3,cooldownMin:.84,cooldownMax:1.04,telegraphDur:.54,boltDamage:17})
+      const boss = type === 'regent';
+      const base = ARCHETYPES[type];
+      const spec = boss
+        ? { ...base, boltSpeed: base.boltSpeed * (1 + 0.047 * level) }
+        : {
+            ...base,
+            hp: base.hp + Math.ceil(level * 0.6),
+            boltSpeed: base.boltSpeed * (1 + 0.047 * level),
+            cooldownMin: base.cooldownMin - 0.1 * level,
+            cooldownMax: base.cooldownMax - 0.13 * level,
+            speed: base.speed * (1 + 0.085 * level),
+          };
       const anchor = computeWaveAnchor(i, plan.length, waveNum, playerPos);
-      if(level>0){
-        anchor.y=Math.max(3.3,anchor.y+.48*level)
-        if(level===1)anchor.x=clamp(anchor.x*1.2,-11,11)
-        if(level>=2&&waveNum>1&&i%3===0&&playerPos.z>-6)anchor.z=-9
-        if(boss)anchor.set(0,5.1,7)
+      if (level > 0) {
+        anchor.y = Math.max(3.3, anchor.y + 0.48 * level);
+        if (level === 1) anchor.x = clamp(anchor.x * 1.2, -11, 11);
+        if (level >= 2 && waveNum > 1 && i % 3 === 0 && playerPos.z > -6) anchor.z = -9;
+        if (boss) anchor.set(0, 5.1, 7);
       }
       const id = nextId++;
 
-      const root = new B.TransformNode("peri_drone_" + id, scene);
+      const root = new B.TransformNode((boss ? "peri_drone_regent_" : "peri_drone_") + id, scene);
       root.position.copyFrom(anchor);
       root.scaling.setAll(0.28);
 
-      const hull = tplHull[boss?"warden":type].createInstance("peri_hull_" + id);
+      const hull = tplHull[type].createInstance("peri_hull_" + id);
       configureNonInteractive(hull);
       hull.parent = root;
 
-      const ring = tplRing[boss?"warden":type].createInstance("peri_ring_" + id);
+      // Dedicated per-drone visor/face mesh so each drone flashes & telegraphs independently
+      const visor = tplVisor[type].clone("peri_core_" + id);
+      configureNonInteractive(visor);
+      visor.setEnabled(true);
+      visor.material = spec.idleMat;
+      visor.parent = hull;
+
+      const ring = tplRing[type].createInstance("peri_ring_" + id);
       configureNonInteractive(ring);
       ring.parent = root;
 
-      const core = tplCoreBase.clone("peri_core_" + id);
-      configureNonInteractive(core);
-      core.setEnabled(true);
-      core.material = spec.idleMat;
-      core.parent = root;
-      core.position.set(0, 0, spec.coreZ);
-      core.scaling.setAll(spec.coreScale);
-
-      const telegraph = tplTelegraphRing.clone("peri_tel_" + id);
+      // Upgraded 3D telegraph crosshair + forward aiming cone
+      const telegraph = tplTelegraph.clone("peri_tel_" + id);
       configureNonInteractive(telegraph);
       telegraph.setEnabled(false);
       telegraph.parent = root;
       telegraph.position.set(0, 0, spec.coreZ + 0.14);
 
-      if(boss){
-        for(let j=0;j<3;j++){
-          const crown=B.MeshBuilder.CreateTorus("crown",{diameter:1.47+j*.18,thickness:.033,tessellation:40},scene)
-          crown.material=j===1?matCoreCharge:matCoreWarden
-          crown.parent=root;crown.rotation.x=Math.PI*.5;crown.rotation.y=(j-1)*.8
+      const telCone = tplTelegraphCone.clone("peri_telcone_" + id);
+      configureNonInteractive(telCone);
+      telCone.setEnabled(false);
+      telCone.parent = root;
+      telCone.position.set(0, 0, spec.coreZ);
+
+      // Boss crown rings widened to orbit AROUND the sovereign hull cleanly (zero face clipping!)
+      const crowns = [];
+      if (boss) {
+        for (let j = 0; j < 3; j++) {
+          const crown = B.MeshBuilder.CreateTorus(
+            "peri_crown_" + id + "_" + j,
+            { diameter: 5.4 + j * 0.68, thickness: 0.095, tessellation: 44 },
+            scene
+          );
+          crown.material = j === 1 ? matCrownMid : matCrownOuter;
+          configureNonInteractive(crown);
+          crown.parent = root;
+          crown.position.z = -0.35;
+          crown.rotation.x = Math.PI * 0.5;
+          crown.rotation.y = (j - 1) * 0.55;
+          crowns.push(crown);
         }
       }
-      // Face player on arrival
+
       const lookTarget = new B.Vector3(playerPos.x, anchor.y - 0.2, playerPos.z);
       root.lookAt(lookTarget);
 
-      // Enforce 4.0s opening grace naturally via staggered initial fire timers, plus hard damage gate.
       const openingGrace = waveNum === 1 ? 2.55 : 1.15;
       const fireTimer = openingGrace + i * 0.34 + randRange(0.05, 0.32);
 
@@ -618,8 +897,10 @@ export function createCombat(scene) {
         root,
         hull,
         ring,
-        core,
+        core: visor,
         telegraph,
+        telCone,
+        crowns,
         anchor,
         vel: new B.Vector3(0, 0, 0),
         knockVel: new B.Vector3(0, 0, 0),
@@ -629,9 +910,15 @@ export function createCombat(scene) {
         freqZ: randRange(0.55, 0.92),
         age: 0,
         ringAngle: randRange(0, Math.PI * 2),
-        ringSpeed: type === "striker" ? 4.4 : type === "warden" ? 1.9 : 2.6,
+        ringSpeed: type === "striker" ? 5.2 : type === "warden" ? 1.8 : type === "regent" ? 1.45 : 2.7,
         flashTimer: 0,
+        stunTimer: 0,
+        recoilZ: 0,
+        squash: 0,
         flinchPitch: 0,
+        woundedRoll: 0,
+        smokeTimer: randRange(0.15, 0.45),
+        enraged: false,
         fireTimer,
         chargeTimer: 0,
         charging: false,
@@ -644,6 +931,10 @@ export function createCombat(scene) {
   }
 
   function disposeDrone(d) {
+    if (d.crowns) {
+      for (const c of d.crowns) c.dispose();
+    }
+    d.telCone.dispose();
     d.telegraph.dispose();
     d.core.dispose();
     d.ring.dispose();
@@ -653,8 +944,7 @@ export function createCombat(scene) {
 
   function clearBolts() {
     while (bolts.length > 0) {
-      const b = bolts.pop();
-      b.mesh.dispose();
+      bolts.pop().mesh.dispose();
     }
   }
 
@@ -667,21 +957,17 @@ export function createCombat(scene) {
     waveDelayTimer = 0;
     globalFireGap = 0;
 
-    while (drones.length > 0) {
-      disposeDrone(drones.pop());
-    }
+    while (drones.length > 0) disposeDrone(drones.pop());
     clearBolts();
-    while (fx.length > 0) {
-      fx.pop().mesh.dispose();
-    }
+    while (fx.length > 0) fx.pop().mesh.dispose();
   }
 
   let practice = false;
-  function reset(training = false, sector=0) {
-    level=sector
-    WAVE_PLANS=routes[level]
-    TOTAL_HOSTILES=WAVE_PLANS.reduce((n,w)=>n+w.length,0)
-    playerVel.setAll(0)
+  function reset(training = false, sector = 0) {
+    level = sector;
+    WAVE_PLANS = routes[level];
+    TOTAL_HOSTILES = WAVE_PLANS.reduce((n, w) => n + w.length, 0);
+    playerVel.setAll(0);
     practice = training;
     prevPlayerPos = null;
     clear();
@@ -709,7 +995,7 @@ export function createCombat(scene) {
       vel: dir.scale(speed),
       dir: dir.clone(),
       damage: damageAmt,
-      radius: heavy ? 0.24 : 0.2,
+      radius: heavy ? 0.25 : 0.20,
       roll: randRange(0, Math.PI * 2),
       age: 0,
       maxLife: 4.2,
@@ -720,28 +1006,31 @@ export function createCombat(scene) {
   function fireDroneWeapon(d, playerPos, playerVelHint) {
     const muzzle = d.root.position.clone();
     const toPlayer = playerPos.subtract(muzzle);
-    // Aim at upper chest so crouching or lateral strafing cleanly evades incoming fire.
     toPlayer.y -= 0.22;
     const dist = Math.max(0.5, toPlayer.length());
     const baseDir = toPlayer.scale(1 / dist);
     const muzzlePos = muzzle.add(baseDir.scale(d.spec.coreZ + 0.22));
 
-    if (d.type === "warden"||d.type==="regent") {
-      // 3-bolt horizontal fan with generous dodge lanes (~13.5 deg spacing)
+    // Expressive weapon kick on the drone hull
+    d.recoilZ = d.type === "regent" ? -0.34 : -0.20;
+    d.flinchPitch = d.type === "striker" ? 0.16 : 0.12;
+    d.squash = 0.08;
+
+    if (d.type === "warden" || d.type === "regent") {
       const up = B.Vector3.Up();
       let right = B.Vector3.Cross(up, baseDir);
       if (right.lengthSquared() < 1e-4) right = new B.Vector3(1, 0, 0);
       else right.normalize();
 
-      const angles = d.type==="regent"?(d.hp<44?[-.48,-.32,-.16,0,.16,.32,.48]:[-.4,-.2,0,.2,.4]):[-0.235, 0, 0.235];
+      const angles = d.type === "regent"
+        ? (d.hp < 44 ? [-0.48,-0.32,-0.16,0,0.16,0.32,0.48] : [-0.4,-0.2,0,0.2,0.4])
+        : [-0.235, 0, 0.235];
       for (const a of angles) {
-        const ca = Math.cos(a);
-        const sa = Math.sin(a);
+        const ca = Math.cos(a), sa = Math.sin(a);
         const fanDir = baseDir.scale(ca).add(right.scale(sa)).normalize();
         launchBolt(muzzlePos, fanDir, d.spec.boltSpeed, d.spec.boltDamage, true, muzzle);
       }
     } else if (d.type === "striker") {
-      // Subtle 22% partial lead on Striker shots to reward active lateral weave
       const tFlight = dist / d.spec.boltSpeed;
       const aimPoint = new B.Vector3(
         playerPos.x + playerVelHint.x * tFlight * 0.22,
@@ -755,7 +1044,6 @@ export function createCombat(scene) {
     }
   }
 
-  // Swept segment vs vertical player torso capsule so high-dt frames never tunnel bolts.
   function boltHitsPlayer(p0, p1, boltRadius, playerEye) {
     const capTopY = playerEye.y + 0.12;
     const capBotY = Math.max(0.15, playerEye.y - 1.32);
@@ -763,7 +1051,6 @@ export function createCombat(scene) {
     const hitRSq = hitR * hitR;
 
     const seg = p1.subtract(p0);
-    // Sample 3 points along frame segment (fast & exact for sub-1.5m frame steps)
     for (let s = 0; s <= 2; s++) {
       const f = s * 0.5;
       const sx = p0.x + seg.x * f;
@@ -773,9 +1060,7 @@ export function createCombat(scene) {
       const dx = sx - playerEye.x;
       const dy = sy - cy;
       const dz = sz - playerEye.z;
-      if (dx * dx + dy * dy + dz * dz <= hitRSq) {
-        return true;
-      }
+      if (dx * dx + dy * dy + dz * dz <= hitRSq) return true;
     }
     return false;
   }
@@ -787,10 +1072,20 @@ export function createCombat(scene) {
     const bass = music?.bass || 0;
     const air = music?.air || 0;
     const hit = music?.hit || 0;
-    matCoreIce.emissiveColor.set(.42+.41*hit, .9-.27*bass, 1);
-    matCoreWarden.emissiveColor.set(.62+.32*air, .95-.29*hit, 1);
-    const stateOut = () => ({ wave, kills, total: TOTAL_HOSTILES, won, between:!won&&waveDelayTimer>0,
-      boss:drones.find(d=>d.type==='regent')?.hp||0 });
+    matCoreScout.emissiveColor.set(0.32 + 0.30 * hit, 0.90 + 0.08 * air, 1.0);
+    matCoreStriker.emissiveColor.set(1.0, 0.20 + 0.22 * hit, 0.44 + 0.20 * air);
+    matCoreWarden.emissiveColor.set(0.58 + 0.30 * air, 0.86 - 0.14 * bass, 1.0);
+    matCoreRegent.emissiveColor.set(0.78 + 0.22 * hit, 0.48 + 0.20 * air, 1.0);
+    matCoreRegentRage.emissiveColor.set(1.0, 0.18 + 0.28 * hit, 0.10 + 0.10 * bass);
+
+    const stateOut = () => ({
+      wave,
+      kills,
+      total: TOTAL_HOSTILES,
+      won,
+      between: !won && waveDelayTimer > 0,
+      boss: drones.find(d => d.type === 'regent')?.hp || 0,
+    });
     if (!active) return stateOut();
 
     const step = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1);
@@ -832,13 +1127,14 @@ export function createCombat(scene) {
       const spec = d.spec;
       d.age += step;
 
-      // Warp-in scale curve (instant hitbox, smooth 0.28s visual arrival)
+      // Warp-in scale curve (full authored scale on Regent too — no 2.55x stretch!)
       const arrive = d.age < 0.28 ? 0.28 + (d.age / 0.28) * 0.72 : 1.0;
-      d.root.scaling.setAll(arrive*(d.type==="regent"?2.55:1));
+      d.root.scaling.setAll(arrive);
 
-      // Smooth figure-8 / Lissajous hover around anchor + mutual drone repulsion
+      // Smooth Lissajous hover + archetype personality motion
       const t = d.age + d.phase;
-      const goalX = clamp(d.anchor.x + Math.sin(t * d.freqX) * spec.weaveX, BOUNDS.minX, BOUNDS.maxX);
+      const bossSpeedMul = d.enraged ? 1.24 : 1.0;
+      const goalX = clamp(d.anchor.x + Math.sin(t * d.freqX * bossSpeedMul) * spec.weaveX, BOUNDS.minX, BOUNDS.maxX);
       const goalY = clamp(d.anchor.y + Math.sin(t * d.freqY * 1.3) * spec.weaveY, BOUNDS.minY, BOUNDS.maxY);
       const goalZ = clamp(d.anchor.z + Math.cos(t * d.freqZ) * spec.weaveZ, BOUNDS.minZ, BOUNDS.maxZ);
 
@@ -846,7 +1142,6 @@ export function createCombat(scene) {
       let steerY = (goalY - d.root.position.y) * 2.6;
       let steerZ = (goalZ - d.root.position.z) * 2.2;
 
-      // Keep drones from stacking onto the same sightline or crowding the player
       for (let j = 0; j < drones.length; j++) {
         if (i === j) continue;
         const o = drones[j];
@@ -872,7 +1167,7 @@ export function createCombat(scene) {
         steerZ += pdz * repel;
       }
 
-      const maxSpd = spec.speed;
+      const maxSpd = spec.speed * bossSpeedMul;
       const steerLen = Math.hypot(steerX, steerY, steerZ);
       if (steerLen > maxSpd) {
         const k = maxSpd / steerLen;
@@ -886,46 +1181,84 @@ export function createCombat(scene) {
       d.vel.y += (steerY - d.vel.y) * blend;
       d.vel.z += (steerZ - d.vel.z) * blend;
 
-      // Apply velocity + decaying bullet-hit knockback
       d.root.position.x = clamp(d.root.position.x + (d.vel.x + d.knockVel.x) * step, BOUNDS.minX, BOUNDS.maxX);
       d.root.position.y = clamp(d.root.position.y + (d.vel.y + d.knockVel.y) * step, BOUNDS.minY, BOUNDS.maxY);
       d.root.position.z = clamp(d.root.position.z + (d.vel.z + d.knockVel.z) * step, BOUNDS.minZ, BOUNDS.maxZ);
 
-      if(level)d.root.position.y=Math.max(d.type==="regent"?3.9:3.02,d.root.position.y)
+      if (level) d.root.position.y = Math.max(d.type === "regent" ? 4.1 : 3.02, d.root.position.y);
+
       const knockDecay = Math.exp(-step * 9.5);
       d.knockVel.scaleInPlace(knockDecay);
       d.flinchPitch *= knockDecay;
+      d.recoilZ *= Math.exp(-step * 11.0);
+      d.squash *= Math.exp(-step * 12.0);
+      if (d.stunTimer > 0) d.stunTimer = Math.max(0, d.stunTimer - step);
 
-      // Orient toward player with dynamic strafe banking & hit-flinch pitch
+      // Face player cleanly
       tmpVecA.set(eye.x, eye.y - 0.15, eye.z);
       d.root.lookAt(tmpVecA);
 
-      // Compute lateral velocity in drone's horizontal frame for expressive banking roll
+      // Progressive damage state: wounded drones cant sideways & emit intermittent smoke/sparks!
+      const damaged = d.type === "regent" ? d.hp < 44 : d.hp === 1 || (d.maxHp >= 4 && d.hp <= 2);
+      if (damaged) {
+        d.woundedRoll = Math.sin(d.age * 7.5 + d.phase) * 0.14 + (d.id % 2 ? 0.14 : -0.14);
+        d.smokeTimer -= step;
+        if (d.smokeTimer <= 0) {
+          d.smokeTimer = d.type === "regent" ? randRange(0.14, 0.26) : randRange(0.28, 0.52);
+          spawnFxBurst(d.root.position, 0, d.type === "regent" ? 2 : 1, false, d.type === "regent", 1);
+        }
+      } else {
+        d.woundedRoll *= Math.exp(-step * 6.0);
+      }
+
+      // Expressive archetype posture & banking roll
       const toEyeX = eye.x - d.root.position.x;
       const toEyeZ = eye.z - d.root.position.z;
       const hLen = Math.max(0.01, Math.hypot(toEyeX, toEyeZ));
       const rightX = toEyeZ / hLen;
       const rightZ = -toEyeX / hLen;
       const latSpeed = d.vel.x * rightX + d.vel.z * rightZ;
-      d.hull.rotation.z = clamp(-latSpeed * 0.11, -0.42, 0.42);
-      d.hull.rotation.x = d.flinchPitch;
 
-      // Gyroscopic ring rotation accelerates while charging or under hit flash
-      const spinMult = d.flashTimer > 0 ? 3.8 : d.charging ? 2.8 : 1.0;
-      d.ringAngle += d.ringSpeed * spinMult * step * (1 + air*1.7 + hit*2.2);
-      d.ring.rotation.y = d.ringAngle;
+      const bankScale = d.type === "striker" ? 0.15 : d.type === "scout" ? 0.12 : 0.06;
+      const idleTilt = d.type === "scout" ? Math.sin(d.age * 2.1 + d.phase) * 0.09 : 0;
+      const aggroPitch = d.type === "striker" ? 0.16 : d.type === "regent" && d.enraged ? 0.12 : 0;
+      const chargePull = d.charging ? -0.18 * clamp(1 - d.chargeTimer / spec.telegraphDur, 0, 1) : 0;
+
+      d.hull.rotation.z = clamp(-latSpeed * bankScale + idleTilt + d.woundedRoll, -0.52, 0.52);
+      d.hull.rotation.x = d.flinchPitch + aggroPitch + (d.stunTimer > 0 ? -0.28 : 0);
+      d.hull.position.z = d.recoilZ + chargePull;
+      d.hull.scaling.set(1 + d.squash * 0.7, 1 - d.squash * 0.65, 1 - d.squash * 0.5);
+
+      // Gyroscopic ring rotation & Regent crown animation
+      const spinMult = d.flashTimer > 0 ? 4.2 : d.stunTimer > 0 ? -2.2 : d.charging ? 3.2 : d.enraged ? 1.8 : 1.0;
+      d.ringAngle += d.ringSpeed * spinMult * step * (1 + air * 1.4 + hit * 1.6);
       const voice = music?.bands[(d.id * 5) % 32] || 0;
-      d.ring.scaling.setAll(1 + .29*bass + .22*voice);
-      if (!d.charging && !d.burstRemaining) {
-        d.core.scaling.setAll(spec.coreScale * (1 + .38*voice + .34*hit));
+      d.ring.scaling.setAll(1 + 0.14 * bass + 0.09 * voice);
+      if (d.type === "striker") {
+        // Spin cleanly in-plane behind the fuselage like a predator turbine halo
+        d.ring.rotation.y = 0;
+        d.ring.rotation.z = d.ringAngle;
+      } else {
+        d.ring.rotation.y = d.ringAngle;
+        if (d.type === "warden" || d.type === "regent") {
+          d.ring.rotation.z = Math.sin(d.ringAngle * 0.6) * (d.type === "warden" ? 0.06 : 0.24);
+        }
       }
-      if (d.type === "warden") {
-        d.ring.rotation.z = Math.sin(d.ringAngle * 0.6) * 0.25;
+      if (d.crowns && d.crowns.length > 0) {
+        const rageSpin = d.enraged ? 2.4 : 1.0;
+        for (let j = 0; j < d.crowns.length; j++) {
+          const c = d.crowns[j];
+          c.rotation.z += step * rageSpin * (j % 2 ? -1.4 : 1.1);
+          c.rotation.y = (j - 1) * 0.72 + Math.sin(d.age * (d.enraged ? 3.6 : 1.6) + j) * 0.26;
+          if (d.enraged) c.material = j === 1 ? matCoreFlash : matCrownRage;
+        }
       }
 
-      // Weapon telegraph & firing cadence (first bolt launches ~3.2s, arrives > 4.4s)
+      // Multi-stage weapon telegraph & firing cadence
+      let imminent = false;
       if (!won && !practice) {
         if (d.burstRemaining > 0) {
+          imminent = true;
           d.burstGap -= step;
           if (d.burstGap <= 0) {
             d.burstRemaining -= 1;
@@ -935,23 +1268,33 @@ export function createCombat(scene) {
         } else if (d.charging) {
           d.chargeTimer -= step;
           const p = clamp(1 - d.chargeTimer / spec.telegraphDur, 0, 1);
+          imminent = p > 0.68;
           d.telegraph.setEnabled(true);
-          const ringScale = 1.45 - p * 0.95;
+          d.telCone.setEnabled(true);
+
+          const ringScale = spec.telScale * (1.75 - p * 1.12);
           d.telegraph.scaling.set(ringScale, ringScale, 1);
-          d.core.scaling.setAll(spec.coreScale * (1 + p * 0.72));
+          d.telegraph.rotation.z = p * Math.PI * 1.5;
+          d.telegraph.material = imminent ? matTelegraphHot : matTelegraph;
+
+          const coneScale = (d.type === "regent" ? 2.1 : 1.0) * (0.45 + p * 0.85);
+          d.telCone.scaling.set(coneScale * (1.2 - p * 0.6), coneScale * (1.2 - p * 0.6), coneScale * 1.15);
+          d.telCone.material = imminent ? matTelegraphConeHot : matTelegraphCone;
 
           if (d.chargeTimer <= 0) {
             d.charging = false;
             d.telegraph.setEnabled(false);
-            d.core.scaling.setAll(spec.coreScale);
+            d.telCone.setEnabled(false);
             fireDroneWeapon(d, eye, playerVel);
             if (d.type === "striker") {
-              d.burstRemaining = 1; // rapid 2-bolt double-tap on Strikers
+              d.burstRemaining = 1;
               d.burstGap = 0.22;
             }
             d.fireTimer = randRange(spec.cooldownMin, spec.cooldownMax);
           }
         } else {
+          d.telegraph.setEnabled(false);
+          d.telCone.setEnabled(false);
           d.fireTimer -= step;
           if (d.fireTimer <= 0 && globalFireGap <= 0 && matchTime >= 2.45) {
             d.charging = true;
@@ -959,16 +1302,27 @@ export function createCombat(scene) {
             globalFireGap = wave === 3 ? 0.32 : 0.42;
           }
         }
+      } else {
+        d.telegraph.setEnabled(false);
+        d.telCone.setEnabled(false);
       }
 
-      // Core material state: white hit-flash > safety-orange charge telegraph > cool ice/warden idle
+      d.root.charging = d.charging;
+      // Expressive visor/face color priority:
+      // white hit-flash > pulse stun > imminent fire flash > orange charge > wounded flicker > archetype idle
       if (d.flashTimer > 0) {
         d.flashTimer = Math.max(0, d.flashTimer - step);
         d.core.material = matCoreFlash;
+      } else if (d.stunTimer > 0) {
+        d.core.material = Math.sin(d.age * 45) > 0 ? matCoreStun : matCoreFlash;
+      } else if (imminent) {
+        d.core.material = matCoreImminent;
       } else if (d.charging || d.burstRemaining > 0) {
         d.core.material = matCoreCharge;
+      } else if (damaged && Math.sin(d.age * 16 + d.phase) > 0.25) {
+        d.core.material = d.type === "regent" ? matCoreRegentRage : matCoreDamaged;
       } else {
-        d.core.material = spec.idleMat;
+        d.core.material = d.enraged ? matCoreRegentRage : spec.idleMat;
       }
     }
 
@@ -979,10 +1333,12 @@ export function createCombat(scene) {
       tmpVecA.copyFrom(b.pos);
       b.pos.addInPlace(b.vel.scale(step));
 
-      if(level&&wallDistance(level,tmpVecA,b.vel,step+1e-6)<=step){
-        spawnFxBurst(b.pos,0,3,false);b.mesh.dispose();bolts.splice(i,1);continue
+      if (level && wallDistance(level, tmpVecA, b.vel, step + 1e-6) <= step) {
+        spawnFxBurst(b.pos, 0, 3, false);
+        b.mesh.dispose();
+        bolts.splice(i, 1);
+        continue;
       }
-      // Check player hit (strictly honoring "No player damage first 4s")
       if (!won && boltHitsPlayer(tmpVecA, b.pos, b.radius, eye)) {
         if (matchTime >= 4.0 && typeof damage === "function") {
           damage(b.damage, b.sourcePos.clone());
@@ -992,8 +1348,6 @@ export function createCombat(scene) {
         bolts.splice(i, 1);
         continue;
       }
-
-      // Room boundary or lifetime despawn
       if (
         b.age >= b.maxLife ||
         Math.abs(b.pos.x) >= BOLT_LIMITS.x ||
@@ -1012,7 +1366,7 @@ export function createCombat(scene) {
       b.mesh.rotation.z = b.roll;
     }
 
-    // Update transient debris shards, sparks, and shockwaves
+    // Update transient debris shards, sparks, smoke, and shockwaves
     for (let i = fx.length - 1; i >= 0; i--) {
       const item = fx[i];
       item.age += step;
@@ -1035,8 +1389,14 @@ export function createCombat(scene) {
         item.mesh.position.addInPlace(item.vel.scale(step));
         const shrink = item.baseScale * (1 - u);
         item.mesh.scaling.set(shrink, shrink, shrink * (1.2 - u * 0.5));
+      } else if (item.kind === "smoke") {
+        item.mesh.position.addInPlace(item.vel.scale(step));
+        item.mesh.rotation.x += item.rotVel.x * step;
+        item.mesh.rotation.y += item.rotVel.y * step;
+        const grow = item.baseScale * (0.7 + u * 1.1) * (1 - u * 0.65);
+        item.mesh.scaling.setAll(Math.max(0.02, grow));
       } else if (item.kind === "shock") {
-        item.mesh.scaling.setAll(0.35 + u * 2.15);
+        item.mesh.scaling.setAll(0.35 + u * 2.25 * item.baseScale);
       }
     }
 
@@ -1050,8 +1410,7 @@ export function createCombat(scene) {
     if (dirLen < 1e-6) return null;
     const dir = direction.scale(1 / dirLen);
 
-    // Controller-first hitscan with generous angular bullet magnetism (~5 deg cone + hull envelope)
-    const occlusion=wallDistance(level,origin,dir)
+    const occlusion = wallDistance(level, origin, dir);
     let bestIndex = -1;
     let bestScore = Infinity;
     let bestClosest = null;
@@ -1061,17 +1420,15 @@ export function createCombat(scene) {
       const center = d.root.position;
       tmpVecB.copyFrom(center).subtractInPlace(origin);
       const t = B.Vector3.Dot(tmpVecB, dir);
-      if (t <= 0.15 || t > 48 || t>occlusion || (level&&wallDistance(level,origin,tmpVecB)<1)) continue;
+      if (t <= 0.15 || t > 48 || t > occlusion || (level && wallDistance(level, origin, tmpVecB) < 1)) continue;
 
       const closest = origin.add(dir.scale(t));
       const perpDist = B.Vector3.Distance(center, closest);
 
-      // Generous controller aim assist: generous physical hit sphere + distance-scaled magnetism cone
       const assistCone = Math.min(0.88, t * 0.088);
       const effectiveRadius = d.spec.hitRadius + assistCone;
       if (perpDist > effectiveRadius) continue;
 
-      // Prefer direct hull hits first, then front-most + closest-to-crosshair targets
       const directBonus = perpDist <= d.spec.hitRadius ? 0 : 3.5;
       const normMiss = perpDist / effectiveRadius;
       const score = directBonus + t * 0.35 + normMiss * 6.0;
@@ -1084,74 +1441,104 @@ export function createCombat(scene) {
     }
 
     if (bestIndex < 0) return null;
-
     return { drone: drones[bestIndex], bestIndex, bestClosest, dir };
   }
 
-  // Query the same aim cone for the reticle as for the shot.
   function sight(origin, direction) {
     const r = selectDrone(origin, direction);
-    return r ? {type:r.drone.type, hp:r.drone.hp, max:r.drone.spec.hp} : null;
+    return r ? { charging: r.drone.charging && r.drone.type !== 'regent', type: r.drone.type, hp: r.drone.hp, max: r.drone.spec.hp } : null;
   }
 
   function pulse() {
     const count = bolts.length;
     clearBolts();
-    for(const d of drones) {
+    for (const d of drones) {
       d.charging = false;
       d.burstRemaining = 0;
       d.telegraph.setEnabled(false);
-      d.core.scaling.setAll(d.spec.coreScale);
-      d.fireTimer = Math.max(1.7, d.fireTimer);
-      d.flashTimer = .24;
-      d.flinchPitch = -.36;
+      d.telCone.setEnabled(false);
+      d.fireTimer = Math.max(1.75, d.fireTimer);
+      d.flashTimer = 0.16;
+      d.stunTimer = 0.65;
+      d.flinchPitch = -0.38;
+      d.recoilZ = -0.28;
     }
     return count;
   }
 
   function shoot(origin, direction) {
     const result = selectDrone(origin, direction);
-    if(!result) return null;
-    const {drone: target, bestIndex, bestClosest, dir} = result;
+    if (!result) return null;
+    const { drone: target, bestIndex, bestClosest, dir } = result;
     const center = target.root.position;
 
-    // Snap impact point onto the drone's visible front shell so hit-sparks always land on armor
     const radial = bestClosest.subtract(center);
     const rLen = radial.length();
     const shellR = target.spec.visualRadius * 0.86;
-    if (rLen > shellR && rLen > 1e-4) {
-      radial.scaleInPlace(shellR / rLen);
-    }
+    if (rLen > shellR && rLen > 1e-4) radial.scaleInPlace(shellR / rLen);
     const impactPoint = center.add(radial).subtract(dir.scale(target.spec.visualRadius * 0.42));
 
-    target.hp -= 1;
+    // One counter per charge, even when several rays hit in one shot.
+    const counter = target.charging && target.type !== 'regent';
+    if (counter) {
+      target.charging = false;
+      target.telegraph.setEnabled(false);
+      target.telCone.setEnabled(false);
+      target.stunTimer = 0.48;
+      target.fireTimer = Math.max(1.25, target.fireTimer);
+    }
+    target.hp -= counter ? 2 : 1;
     const killed = target.hp <= 0;
 
     if (killed) {
       kills += 1;
       const boomPos = center.clone();
+      const wasBoss = target.type === "regent";
       disposeDrone(target);
       drones.splice(bestIndex, 1);
-      spawnFxBurst(boomPos, 11, 14, true);
+      spawnFxBurst(boomPos, wasBoss ? 22 : 12, wasBoss ? 24 : 15, true, wasBoss, wasBoss ? 6 : 2);
 
-      // Check instant final-kill victory so no stray bolt can hurt the player post-win
       if (kills >= TOTAL_HOSTILES && wave >= WAVE_PLANS.length && drones.length === 0) {
         won = true;
         clearBolts();
       }
     } else {
-      target.flashTimer = 0.085;
-      target.flinchPitch = -0.26;
-      target.knockVel.addInPlace(dir.scale(target.type==="regent"?.12:3.3));
+      target.flashTimer = 0.11;
+      target.flinchPitch = -0.28;
+      target.recoilZ = target.type === "regent" ? -0.14 : -0.24;
+      target.squash = target.type === "regent" ? 0.06 : 0.14;
+      target.knockVel.addInPlace(dir.scale(target.type === "regent" ? 0.12 : 3.4));
       target.knockVel.y += 0.45;
-      if (target.charging && target.type!=="regent") {
-        target.chargeTimer = Math.min(target.spec.telegraphDur, target.chargeTimer + 0.07);
+      // Dramatic Phase 2 Enrage transition on the Regent!
+      if (target.type === "regent" && !target.enraged && target.hp < 44) {
+        target.enraged = true;
+        spawnFxBurst(center, 10, 18, true, true, 4);
       }
-      spawnFxBurst(impactPoint, 2, 5, false);
+      spawnFxBurst(impactPoint, 2, 6, false, target.enraged, target.hp === 1 ? 1 : 0);
     }
 
-    return { point: impactPoint, killed, type: target.type };
+    return { point: impactPoint, counter, killed, type: target.type };
   }
 
-  return { reset, update, shoot, clear, pulse, sight };
+  // An idle Scout shares the live geometry without entering the simulation.
+  const model = new B.TransformNode('attract', scene);
+  const shell = tplHull.scout.createInstance('attract-hull');
+  const rotor = tplRing.scout.createInstance('attract-rotor');
+  const eye = tplVisor.scout.clone('attract-eye');
+  shell.parent = rotor.parent = model;
+  eye.parent = shell;
+  eye.material = matCoreScout;
+  eye.setEnabled(true);
+  model.setEnabled(false);
+  function showcase(t, aspect) {
+    model.setEnabled(t !== null && aspect >= 1.25);
+    if (!model.isEnabled()) return;
+    // Camera looks down the deck, framed against the eclipse.
+    model.scaling.setAll(Math.min(.86,aspect*.49));
+    model.position.set(4.61 + 0.085*Math.sin(t*.81), 1.88 + 0.075*Math.sin(1.63*t), -3.7);
+    model.rotation.set(.08 + .065*Math.sin(t), Math.PI + .47 + .16*Math.sin(t*.65), -.14 + .065*Math.sin(t*1.25));
+    rotor.rotation.y = t * .7;
+    shell.rotation.z = .06*Math.cos(t*.87);
+  }
+  return { reset, update, shoot, clear, pulse, sight, showcase };
 }

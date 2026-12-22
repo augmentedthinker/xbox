@@ -1,13 +1,13 @@
-import {route} from './passage.js?v=7'
-import {names,colors,wallDistance,obstacles} from './rooms.js?v=7'
-import {soundtrack} from './music.js?v=7'
-import {createCores,weapons} from './cores.js?v=7'
-import {createRadar} from './radar.js?v=7'
-import {build} from './world.js?v=7'
-import {detail} from './details.js?v=7'
-import {createCombat} from './combat.js?v=7'
-import {createInput} from './input.js?v=7'
-import {createAudio} from './audio.js?v=7'
+import {route} from './passage.js?v=8'
+import {names,colors,wallDistance,obstacles} from './rooms.js?v=8'
+import {soundtrack} from './music.js?v=8'
+import {createCores,weapons} from './cores.js?v=8'
+import {createRadar} from './radar.js?v=8'
+import {build} from './world.js?v=8'
+import {detail} from './details.js?v=8'
+import {createCombat} from './combat.js?v=8'
+import {createInput} from './input.js?v=8'
+import {createAudio} from './audio.js?v=8'
 const $=id=>document.getElementById(id), B=BABYLON,V=B.Vector3,canvas=$('view')
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const two=n=>String(Math.floor(n)).padStart(2,'0')
@@ -23,12 +23,12 @@ const scene=new B.Scene(engine)
 scene.clearColor=new B.Color4(.015,.026,.048,1)
 const camera=new B.FreeCamera('pilot',new V(0,1.65,-10),scene)
 camera.minZ=.035;camera.maxZ=260
-const {glass,gun,flash,count,cases,trace,light,resetFX,tune}=build(scene,camera)
+const {sparkMaterials,glass,cycle,gun,flash,count,cases,trace,light,resetFX,tune}=build(scene,camera)
 const station=route(scene,glass,detail(scene))
 let entryTier=0,prior=0
 const track=soundtrack(scene)
 const combat=createCombat(scene),cores=createCores(scene)
-let tier=0,defeated=0
+let sway=0,lean=0,tier=0,defeated=0,counters=0,banked=0
 const radar=createRadar(scene,camera,audio);count(30)
 let mode='boot',pad=false,elapsed=0,hp,shield,ammo,y,vy,height,stride,stepAt,ads,kick,load,cool,hit,hurt,lastDamage,wave,announcement,shots,hits,kills,velocity=new V()
 let practice=false, pulseWait=0, signalTime=0, threat=null, focus=null, streak=0, lastKill=-10, peak=0
@@ -81,13 +81,16 @@ for(const k of ['sens','zone','sound','quality','invert','music','react'])$(k).o
 const xbox=/Xbox/i.test(navigator.userAgent)
 let optionsOpen=false,fsBusy=false,holding=false,holdStart=0,displayChanged=false
 function showDesktopControl(){
+
+ $('controls').innerHTML=pad||xbox?'LS Move　 RS Look　 LT Aim　 RT Fire　 X Reload<br>A Jump　 B Crouch　 L3 Sprint　 LB Pulse　 ↓ Pause':'WASD Move　 Mouse Fire / Aim　 R Reload　 Q Pulse<br>Space Jump　 C Crouch　 Shift Sprint　 Tab Pause'
+
  $('display').hidden=optionsOpen||pad||xbox
 }
 function settingsPanel(show){
  optionsOpen=show
  $('options').hidden=!show
  $('actions').hidden=show
- $('summary').hidden=show||mode==='title'||mode==='pause'
+ $('record').hidden=$('summary').hidden=show||mode==='title'||mode==='pause'
  $('perf').hidden=!show
  showDesktopControl()
  txt('settings',show?'LB　 BACK':'LB　 SETTINGS')
@@ -127,9 +130,10 @@ function gameMenu(next){
  }
  if(next==='won'||next==='lost'){
   if(!practice&&next==='won'&&(!settings.campaignTime||elapsed<settings.campaignTime)){settings.campaignTime=elapsed;preferences()}
+  txt('record','Best chain ×'+peak+(practice?'':'　　 '+counters+' counters　　 '+banked+' bolts caught'))
   txt('summary',(next==='lost'?names[station.level]:'4 rooms')+'　 ·　 '+(prior+kills)+' kills　 ·　 '+Math.round(100*hits/Math.max(1,shots))+'% accuracy　 ·　 '+split(elapsed)+(practice?'':'　 ·　 Best '+(settings.campaignTime?split(settings.campaignTime):'—')))
  }
- txt('edition',next==='title'?'FOUR SECTORS　 /　 07':('0'+(station.level+1)+'   /   '+names[station.level].toUpperCase()))
+ txt('edition',next==='title'?'FOUR SECTORS　 /　 08':('0'+(station.level+1)+'   /   '+names[station.level].toUpperCase()))
  txt('training',next==='title'?'X　 PRACTICE':'X　 EXIT TO TITLE')
  txt('go',next==='pause'?'A　 RESUME':next==='title'?'A　 PLAY':next==='lost'?'A　 RETRY ROOM':'A　 PLAY AGAIN')
  settingsPanel(false)
@@ -139,22 +143,22 @@ function start(mouse=false,switchMode=false){
  audio.unlock();track.play()
  if(switchMode)practice=!practice
  if(mode!=='pause'||switchMode){
-  pulseWait=signalTime=streak=peak=frames=sampleTime=0
+  pulseWait=signalTime=streak=frames=sampleTime=0
   lastKill=-10;threat=focus=null
   camera.fov=.99
   hp=shield=100;ammo=30;height=1.65;stepAt=2
   if(mode!=='lost'){
-   elapsed=shots=hits=prior=entryTier=0
+   elapsed=shots=hits=prior=entryTier=peak=counters=banked=0
    station.reset(0)
   }else station.reset(station.level)
-  y=vy=stride=ads=kick=load=cool=hit=hurt=wave=kills=0
+  sway=lean=y=vy=stride=ads=kick=load=cool=hit=hurt=wave=kills=0
   lastDamage=-10
   velocity.setAll(0);camera.position.set(0,1.65,-10);camera.rotation.setAll(0)
   resetFX();cores.clear();equip(entryTier);defeated=0;combat.reset(practice,station.level);gun.setEnabled(true)
   for(const s of sparks){s.ttl=0;s.b.setEnabled(false)}
   audio.play('start')
  }
- mode='play';$('menu').hidden=true;$('hud').hidden=false
+ combat.showcase(null);mode='play';$('menu').hidden=true;$('hud').hidden=false
  if(document.activeElement!==canvas)canvas.focus({preventScroll:true})
  if(mouse)lock()
 }
@@ -243,9 +247,11 @@ function signal(message,seconds=.86){
 }
 function broadcast(){
  const blocked=combat.pulse()
- pulseWait=9
+ pulseWait=9;banked+=blocked
  audio.play('pulse')
- signal(practice?'PULSE　 /　 TEST OK':blocked?'PULSE　 /　 '+blocked+' BLOCKED':'PULSE　 /　 ATTACKS INTERRUPTED')
+ const recovered=blocked?Math.min(weapons[tier].capacity-ammo,blocked*6):0
+ if(recovered){ammo+=recovered;load=0}
+ signal(practice?'PULSE　 /　 TEST OK':blocked?'PULSE　 /　 '+blocked+' BLOCKED'+(recovered?'　 +'+recovered+' AMMO':''):'PULSE　 /　 ATTACKS INTERRUPTED')
 }
 function reload(){
  if(load||ammo===weapons[tier].capacity)return
@@ -254,7 +260,7 @@ function reload(){
 const sparks=[]
 for(let i=0;i<30;i++){
  const b=B.MeshBuilder.CreateBox('spark',{size:.035},scene)
- b.material=flash.getChildMeshes()[i%2].material
+ b.material=sparkMaterials[i%2]
  b.isPickable=false;b.setEnabled(false);sparks.push({b,v:new V(),ttl:0})
 }
 let spark=0
@@ -270,7 +276,7 @@ function equip(level){
  const w=weapons[tier]
  ammo=w.capacity;load=0
  tune(tier,w)
- txt('weapon',w.name);txt('capacity',w.capacity)
+ $('ammo').style.setProperty('--accent',w.color);txt('weapon',w.name);txt('capacity',w.capacity)
  $('weapon').style.color=w.color
 }
 function collect(v){
@@ -291,15 +297,19 @@ function dropCore(point){
 }
 function shoot(){
  const w=weapons[tier]
- cool=Math.max(cool,-.025)+1/w.rate;ammo--;shots++;kick=1;audio.play('shot')
+ cool=Math.max(cool,-.025)+1/w.rate;ammo--;shots++;kick=1;audio.play('shot',0,tier)
  const p=camera.position,front=camera.getDirection(V.Forward()).normalize()
  const right=camera.getDirection(V.Right())
- let landed=false,destroyed=false
+ let landed=false,destroyed=false,counter=false
  for(const [slot,ray] of w.rays.entries()){
   const dir=front.add(right.scale(ray*(.19-.095*ads))).normalize()
   const impact=combat.shoot(p,dir)
   if(impact){
    landed=true
+   if(impact.counter){
+    counter=true;counters++
+    pulseWait=Math.max(0,pulseWait-1.5)
+   }
    trace(impact.point,slot)
    if(impact.killed){
     destroyed=true
@@ -317,9 +327,10 @@ function shoot(){
   }
  }
  if(landed){
+  if(counter)signal('COUNTER'+(destroyed?'　 /　 DOWN':''))
   hits++;hit=destroyed?.21:.105
   $('marker').style.color=destroyed?'#ff763d':'white'
-  audio.play(destroyed?'kill':'hit')
+  audio.play(destroyed?'kill':'hit',0,streak)
  }
  if(!ammo)reload()
 }
@@ -375,8 +386,12 @@ function tick(dt,c){
  light(elapsed,Math.max(1,wave),kick,music,Math.max(0,pulseWait-8.2)*.8,station.level)
  flash.setEnabled(kick>.66);count(ammo);cases(dt,kick===1)
  const tilt=Math.sin(load/1.36*Math.PI),hip=1-ads
- gun.position.set(hip*(.226+Math.cos(stride*.8)*moving*.008)-tilt*.08,-.162-hip*.081-tilt*.095+bob*.009*hip+Math.sin(elapsed*2)*.002,.162-kick*.034-ads*.015)
- gun.rotation.set(-.043*kick-.22*tilt,-.104*hip,.68*tilt)
+ // A little lag on the receiver, independent of aim and reticle.
+ sway=ease(sway,clamp(c.yaw/Math.max(.01,dt),-3,3),11)
+ lean=ease(lean,c.x,9)
+ cycle(kick,tilt)
+ gun.position.set(hip*(.212-sway*.006+Math.cos(stride*.8)*moving*.008)-tilt*.08,-.157-hip*.092-tilt*.095+bob*.009*hip+Math.sin(elapsed*2)*.002,.162-kick*.034-ads*.015)
+ gun.rotation.set(-(.027+tier*.005)*kick*(1-.6*ads)-.22*tilt,-.104*hip,.68*tilt+hip*(lean*.047+sway*.013))
  for(const s of sparks)if(s.ttl>0){
   s.ttl-=dt;s.v.y-=dt*12;s.b.position.addInPlace(s.v.scale(dt));s.b.scaling.setAll(s.ttl*4)
   if(s.ttl<=0)s.b.setEnabled(false)
@@ -394,13 +409,18 @@ function tick(dt,c){
  $('gate').hidden=!guide
  txt('gate',guide)
  $('regent').hidden=!state.boss
- if(state.boss)$('regent').firstElementChild.style.width=(state.boss/88*100)+'%'
+ if(state.boss){
+  $('regent').firstElementChild.style.width=(state.boss/88*100)+'%'
+  $('regent').classList.toggle('rage',state.boss<44)
+ }
  const items=cores.update(p,r.y,dt,collect)
  radar(dt,items.active,guide?(station.phase==='arrival'?-10:station.level?19:-19):0)
  txt('pickup',!inRoom||tier===3?'':items.label)
  focus=combat.sight(p,camera.getDirection(V.Forward()))
  $('cross').classList.toggle('lock',!!focus)
- txt('target',focus?.type==='regent'?'REGENT　'+focus.hp:focus?focus.type.toUpperCase()+'　'+'▰'.repeat(focus.hp)+'▱'.repeat(focus.max-focus.hp):'')
+ $('hud').classList.toggle('aiming',ads>.45)
+ $('target').classList.toggle('hot',!!focus?.charging)
+ txt('target',focus?.type==='regent'?'REGENT　'+focus.hp:focus?(focus.charging?'COUNTER':focus.type.toUpperCase())+'　'+'▰'.repeat(focus.hp)+'▱'.repeat(focus.max-focus.hp):'')
  $('reloadBar').hidden=!load
  if(load)$('reloadBar').firstElementChild.style.transform='scaleX('+(1-load/1.36)+')'
  $('signal').hidden=signalTime<=0
@@ -423,13 +443,13 @@ function tick(dt,c){
  if(inRoom&&state.wave!==wave){wave=state.wave;announcement=1.7}
  txt('wave',!inRoom?(station.phase==='open'?'ALL CLEAR':'TRANSFER'):(practice?'DRILL ':'WAVE ')+two(wave)+' / 03');txt('tally',!inRoom?'':two(kills)+' / '+state.total+' DRONES')
  txt('clock',time(elapsed));txt('shield',Math.ceil(shield));txt('life','✚ '+Math.ceil(hp))
- $('charge').style.width=shield+'%';txt('rounds',two(ammo))
+ $('charge').style.width=shield+'%';txt('rounds',two(ammo));$('mag').style.transform='scaleX('+ammo/weapons[tier].capacity+')'
  $('marker').hidden=hit<=0
  if(hurt<=0)$('veil').style.boxShadow=''
  txt('alert',!inRoom?(station.phase==='open'&&announcement>0?'AIRLOCK OPEN':''):
-  state.boss?'THE REGENT':announcement>0?(practice?'PRACTICE　':'WAVE　')+two(wave):state.between?'WAVE CLEAR':'')
+  state.boss?(state.boss<44?'REGENT　 /　 OVERDRIVE':'THE REGENT'):announcement>0?(practice?'PRACTICE　':'WAVE　')+two(wave):state.between?'WAVE CLEAR':'')
  txt('feed',load?'RELOADING':ammo<7?(pad?'X':'R')+'　RELOAD':'')
- txt('hint',!inRoom?(station.phase==='open'?'WALK THROUGH THE GREEN DOOR':station.phase==='arrival'?'CHECKPOINT　 /　 RESUPPLIED':''):track.prompt?track.prompt:!pad&&!xbox&&!document.pointerLockElement?'CLICK TO CAPTURE MOUSE':elapsed<6?(pad?'LT  AIM　 RT  FIRE　 X  RELOAD　 ↓  PAUSE':'MOUSE  FIRE / AIM　 R  RELOAD　 TAB  PAUSE'):elapsed<11?(practice?'NO RETURN FIRE　 /　 PAUSE TO EXIT':(pad?'LB':'Q')+'　 PULSE TO BLOCK INCOMING FIRE'):'')
+ txt('hint',!inRoom?(station.phase==='open'?'WALK THROUGH THE GREEN DOOR':station.phase==='arrival'?'CHECKPOINT　 /　 RESUPPLIED':''):track.prompt?track.prompt:!pad&&!xbox&&!document.pointerLockElement?'CLICK TO CAPTURE MOUSE':elapsed<6?(pad?'LT  AIM　 RT  FIRE　 X  RELOAD　 ↓  PAUSE':'MOUSE  FIRE / AIM　 R  RELOAD　 TAB  PAUSE'):elapsed<11?(practice?'NO RETURN FIRE　 /　 PAUSE TO EXIT':(pad?'LB':'Q')+'　 PULSE TO TURN BOLTS INTO AMMO'):!practice&&elapsed<17?'SHOOT ON ORANGE TO INTERRUPT DRONES':'')
  if(!hp||(state.won&&station.level===3)){audio.play(hp?'win':'lose');gameMenu(hp?'won':'lost')}
 }
 gun.setEnabled(false)
@@ -449,7 +469,9 @@ scene.executeWhenReady(()=>{
   }else{
 
    if(mode==='title'){
-    light(performance.now()*.001,1,0)
+    const t=performance.now()*.001
+    combat.showcase(optionsOpen?null:t,innerWidth/innerHeight)
+    light(t,1,0,null,.24)
     camera.position.set(4,1.55,-7)
     camera.rotation.set(-.103,-.24+.03*Math.sin(performance.now()*.00021),0)
     camera.fov=.84

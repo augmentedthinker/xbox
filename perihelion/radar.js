@@ -19,6 +19,7 @@ export function createRadar(scene,camera,audio){
   last=performance.now()
   audio.play('enemy',V.Dot(m.position.subtract(camera.position).normalize(),camera.getDirection(V.Right())))
  })
+ const warnings=new WeakSet()
  let since=.05
  function draw(dt, drops=[],gate=0){
   since+=dt
@@ -38,8 +39,20 @@ export function createRadar(scene,camera,audio){
    const m=pool[i++];m.setEnabled(true)
    m.position.set(p.x,.023,p.z);m.scaling.setAll(.84+.11*p.y);m.visibility=1-.09*p.y
    const scale=Math.min(4.6,86/Math.max(.1,Math.hypot(x,z)))
-   g.fillStyle='#ff7c3e';g.strokeStyle='#fff4cc'
-   g.beginPath();g.arc(100+(x*a-z*b)*scale,100-(z*a+x*b)*scale,6,0,Math.PI*2);g.fill();g.stroke()
+   const boss=n.name.startsWith('peri_drone_regent_')
+   const dx=100+(x*a-z*b)*scale,dy=100-(z*a+x*b)*scale
+   if(!n.charging)warnings.delete(n)
+   if(n.charging){
+    if(!warnings.has(n)){
+     warnings.add(n)
+     const side=(x*a-z*b)/Math.max(.1,Math.hypot(x,z))
+     audio.play('charge',side)
+    }
+    g.strokeStyle='#ffbe68';g.lineWidth=3
+    g.beginPath();g.arc(dx,dy,boss?16:11,0,2*Math.PI);g.stroke()
+   }
+   g.lineWidth=2;g.fillStyle=boss?'#fa347b':n.charging?'#ffd75f':'#ff7c3e';g.strokeStyle='#fff4cc'
+   g.beginPath();g.arc(dx,dy,boss?10:6,0,Math.PI*2);g.fill();g.stroke()
   }
   if(gate){
    const x=-camera.position.x,z=gate-camera.position.z

@@ -1,3 +1,4 @@
+import {armory} from './armory.js?v=8'
 const {MeshBuilder:M,Mesh,StandardMaterial,Color3:C,Vector3:V,Texture,TransformNode}=BABYLON
 export function build(scene,camera){
  const color=h=>C.FromHexString('#'+h)
@@ -44,7 +45,7 @@ export function build(scene,camera){
   for(let j=-3;j<=3;j++){
    let z=j*4
    box(grey,s*13.98,4.4,z,.05,7.8,3.94)
-   box(metal,s*13.84,4.6,z-1.9,.32,8.8,.24)
+   box(metal,s*13.84,8.23,z-1.9,.32,1.34,.24)
    for(let y of [.26,8.7])box(ice,s*13.7,y,z,.09,.065,3.4)
    if(Math.abs(z)>4)box(grey,z,4.3,-13.97,3.92,8.4,.08)
    box(ink,z,8.94,0,.13,.18,28)
@@ -70,53 +71,10 @@ export function build(scene,camera){
  for(let y of [.45,8.55])box(coal,0,y,14,28,1.1,1.15)
  batch()
  const glass=scene.meshes.slice()
- // Compact induction rifle. Local +z is down the barrel.
- const gun=new TransformNode('Kestrel',scene);gun.parent=camera
- function tube(m,z,r,l,y=0,x=0,n=10){
-  const t=put(M.CreateCylinder('lathe',{height:l,diameter:r*2,tessellation:n},scene),m,x,y,z)
-  t.rotation.x=Math.PI/2
- }
- tube(ink,.66,.041,.35)
- tube(grey,.843,.048,.11)
- for(let i=0;i<5;i++)tube(ink,.81+i*.018,.05,.009)
- tube(amber,.795,.044,.012)
- box(ink,0,-.045,.405,.144,.178,.59)
- box(grey,0,.02,.394,.151,.081,.52)
- box(orange,0,.035,.553,.16,.074,.17)
- box(ink,0,.075,.42,.074,.012,.39)
- for(let i=0;i<18;i++)box(metal,0,.082,.24+i*.02,.075,.007,.011)
- for(let s of [-1,1]){
-  box(ivory,s*.073,.006,.299,.027,.107,.284)
-  box(ivory,s*.066,.057,.299,.032,.032,.284,s*.77)
-  box(coal,s*.073,-.06,.312,.032,.038,.31)
-  box(orange,s*.088,.006,.386,.005,.106,.038)
-  for(let i=0;i<6;i++)box(ink,s*.082,.033,.493+i*.022,.01,.032,.012)
-  for(let i=0;i<3;i++)box(ice,s*.088,.026,.26+i*.018,.005,.014,.012)
-  for(let z of [.187,.335])box(grey,s*.089,-.024,z,.004,.017,.017)
-  box(coal,s*.052,.139,.32,.014,.088,.055)
-  box(metal,s*.044,.186,.32,.016,.034,.055,s*.62)
-  box(ice,s*.052,.14,.291,.006,.03,.003)
- }
- box(ink,0,.095,.32,.119,.034,.118)
- box(coal,0,.2,.32,.078,.012,.055)
- box(ink,0,.01,.149,.149,.09,.032)
- box(grey,0,.03,.131,.113,.036,.005)
- box(ice,0,.03,.127,.085,.009,.004)
- // off hand and arm
- tube(coal,.34,.069,.32,-.151,-.112)
- tube(orange,.448,.072,.024,-.151,-.112)
- for(let j=0;j<4;j++)box(ink,-.087,-.079,.488+j*.035,.058,.102,.032,-.36)
- // Separate chamfered sight cap and illuminated serial plate
- for(let s of [-1,1]){
-  box(metal,s*.054,.114,.289,.012,.015,.006)
-  box(orange,s*.054,.166,.289,.008,.011,.005)
-  for(let i=0;i<4;i++)box(ink,s*.089,.002,.20+i*.014,.005,.045,.007)
- }
- box(ink,0,.105,.261,.108,.052,.024)
- batch(gun)
+ const {gun,select,cycle}=armory(scene,camera)
  const screen=new BABYLON.DynamicTexture('counter',{width:256,height:96},scene,false)
  const display=M.CreatePlane('digit',{width:.094,height:.035},scene)
- display.position.set(0,.106,.248);display.parent=gun
+ display.position.set(0,.106,.245);display.parent=gun
  display.material=mat('ffffff',true);display.material.diffuseTexture=screen
  let shown=-1,model="KR-09",accent="#9cfbff",capacity=30
  function count(n){
@@ -125,7 +83,7 @@ export function build(scene,camera){
   const ctx=screen.getContext()
   ctx.fillStyle='#0c1723';ctx.fillRect(0,0,256,96)
   ctx.fillStyle=n<7?'#ff5a20':accent
-  ctx.font='bold 30px monospace';ctx.fillText(model,12,44)
+  ctx.font='bold 29px monospace';ctx.fillText(model,12,44)
   ctx.fillRect(12,60,90*n/capacity,9)
   ctx.font='bold 84px monospace';ctx.fillText(String(n).padStart(2,'0'),132,77)
   screen.update()
@@ -160,40 +118,41 @@ export function build(scene,camera){
   }
  }
  const flash=new TransformNode('flash',scene);flash.parent=gun
- for(let i=0;i<5;i++){
-  const f=box(i?amber:white,0,0,.978,i?.018:.065,i?.187:.067,.16)
-  f.rotation.z=i*1.257
+ // Thin, additive discharge and a hot centre. Keep the crosshair clear.
+ const flare=mat('d6ffff',true)
+ const star=new BABYLON.DynamicTexture('plasma',128,scene,false)
+ const brush=star.getContext()
+ brush.fillStyle='black';brush.fillRect(0,0,128,128);brush.translate(64,64)
+ brush.globalCompositeOperation='lighter'
+ for(const [width,height,angle] of [[60,5,0],[42,4,1.06],[44,5,-1.06],[41,41,0],[21,21,0]]){
+  brush.save();brush.rotate(angle);brush.scale(width,height)
+  const g=brush.createRadialGradient(0,0,0,0,0,1)
+  g.addColorStop(0,'#fff');g.addColorStop(.25,'#898989');g.addColorStop(1,'black')
+  brush.fillStyle=g;brush.fillRect(-1,-1,2,2);brush.restore()
  }
- batch(flash);flash.setEnabled(false)
+ star.update();flare.diffuseTexture=star
+ flare.alpha=.92;flare.alphaMode=BABYLON.Engine.ALPHA_ADD
+ const jet=M.CreatePlane('discharge',{size:.48},scene)
+ jet.parent=flash;jet.material=flare;jet.position.z=1.018
+ const centre=M.CreateSphere('plume',{diameter:.045,segments:4},scene)
+ centre.position.z=.998;centre.parent=flash;centre.material=white
+ flash.setEnabled(false)
  for(const b of gun.getChildMeshes())b.renderingGroupId=1
- // Expand the receiver with energized side rails as cores are collected.
- const stripe=mat('52ffbf',true)
- const rails=[]
- for(let i=0;i<3;i++){
-  const part=new TransformNode('upgrade',scene);part.parent=gun
-  for(let side of [-1,1]){
-   const x=side*(.093+i*.017),y=.012-i*.032
-   box(grey,x,y,.47,.031,.032,.55+i*.045)
-   box(stripe,x,y+.015,.47,.019,.007,.51+i*.045)
-   box(stripe,x,y,.19-i*.02,.022,.022,.012)
-  }
-  batch(part)
-  for(const b of part.getChildMeshes())b.renderingGroupId=1
-  part.setEnabled(false);rails.push(part)
- }
+ let tier=0
  const line=M.CreateBox('tracer',{width:.012,height:.012,depth:1},scene)
  const beam=mat('c3f7ff',true)
+ beam.alphaMode=BABYLON.Engine.ALPHA_ADD
  line.material=beam;line.isPickable=false;line.setEnabled(false)
  const lines=[line,...Array.from({length:4},()=>line.clone('ray'))]
  function tune(level,w){
   model=w.tag;accent=w.color;capacity=w.capacity;shown=-1
-  rails.forEach((part,i)=>part.setEnabled(i<level))
-  stripe.emissiveColor=beam.emissiveColor=C.FromHexString(w.color)
+  select(level,w.color);tier=level
+  flare.emissiveColor=beam.emissiveColor=C.FromHexString(w.color)
  }
  function trace(end,slot=0){
   const line=lines[slot]
   gun.computeWorldMatrix(true)
-  const muzzle=V.TransformCoordinates(new V(0,0,.97),gun.getWorldMatrix())
+  const muzzle=V.TransformCoordinates(new V(tier>1&&slot?(slot%2?-1:1)*.112:0,0,.97),gun.getWorldMatrix())
   const d=end.subtract(muzzle)
   if(d.length()<.4){line.setEnabled(false);return}
   line.position.copyFrom(muzzle.add(d.scale(.47)))
@@ -223,12 +182,17 @@ export function build(scene,camera){
   }else if(zone===2){
    hemi.diffuse.set(1,.53,.23);bounce.diffuse.set(1,.27,.04);sun.diffuse.set(1,.37,.16)
   }
-  beam.alpha=Math.min(.84,Math.max(0,kick-.48)*1.5)
+  if(zone===3){
+   hemi.diffuse.set(.73,.67,1);bounce.diffuse.set(.52,.25,1);sun.diffuse.set(1,.78,.5)
+  }
+  if(kick===1)jet.rotation.z=Math.random()*Math.PI
+  jet.scaling.setAll(kick*(tier===1?.84:1))
+  beam.alpha=Math.min(.73,Math.max(0,kick-.48)*1.35)
   if(kick<=.48)for(const ray of lines)ray.setEnabled(false)
  }
  function resetFX(){
   for(const s of eject){s.b.setEnabled(false);s.t=0}
   for(const ray of lines)ray.setEnabled(false)
  }
- return {glass,tune,gun,flash,count,cases,trace,light,resetFX}
+ return {sparkMaterials:[white,amber],glass,cycle,tune,gun,flash,count,cases,trace,light,resetFX}
 }

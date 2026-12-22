@@ -1,4 +1,4 @@
-import {kit,names,colors,buildRoom,obstacles} from './rooms.js?v=7'
+import {kit,names,colors,buildRoom,obstacles} from './rooms.js?v=8'
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
 function buildGate(scene,side){
  const {node,mat,box,merge,sign}=kit(scene)

@@ -1,11 +1,19 @@
-# Perihelion · Four Sectors / 07
-December 20, 2026. An original browser FPS by the Neighborhood.
+# Perihelion · Four Sectors / 08
+December 22, 2026. An original browser FPS by the Neighborhood.
 
-Run from this directory with **python3 -m http.server 8080 --bind 127.0.0.1** and open http://localhost:8080/ on the same computer. No package installation or external downloads. A separate console needs a reachable HTTPS game host for the Gamepad API.
+Run from this directory with **python3 -m http.server 8080 --bind 127.0.0.1** and open http://localhost:8080/ on the same computer. No package installation or external downloads. A separate console needs a reachable HTTPS game host for the Gamepad API. Never expose the Window server.
 
 Press **A** to play or **X** to practice against drones that never fire. **D-pad Down** pauses. **A** or **D-pad Down** resumes. **X** from pause returns to the title.
 
 **Xbox Edge** handles View (overlapping windows) for fullscreen and Menu (three lines) for changing between game and browser controls. The game leaves both buttons alone. When the browser temporarily takes control, the simulation waits for the controller without opening the pause menu. If the browser cursor appears, select Use game controls in Edge. Press A if needed when returning. A deliberate pause stays in place across display changes.
+
+## Countershots and pulse recovery
+
+Watch for an amber targeting ring and listen for a rising chirp from the direction of the shooter. A gold halo marks the drone on radar. Fire while **COUNTER** is lit to stop the attack, deal two hits and cut 1.5 seconds from your pulse cooldown. The Scout gives you 0.78 seconds, the Striker 0.70 and the Warden 0.82. The Regent resists countershots. Use pulse against its spread.
+
+Catch a volley with **LB** or **Q**. Each bolt you block refills six rounds, up to magazine capacity. A successful refill cancels a reload. Firing the pulse before any bolts have launched still stuns the drones. Practice drones never fire, so use Play to try counters and bolt recovery.
+
+Every green core now changes the rifle hardware and sound. Look for the accelerator fins on Rapid, paired side barrels on Trident and twin coils on Nova. The end screen tracks your best chain, counters and bolts caught across attempts.
 
 ## Four sectors
 
@@ -45,12 +53,12 @@ Orange cores signal incoming fire. Move sideways to evade. Your shield recharges
 | Practice from title | X | P |
 | Resume or retry | A | Click the orange button |
 
-An orange arc indicates where you took fire from. Use a pulse to clear all incoming bolts and interrupt enemy weapons. It recharges in nine seconds. Chain kills within 2.5 seconds to raise your streak. The sight shows the drone type and remaining hits inside the aim cone. Fine stick movement slows down over a target.
+An orange arc indicates where you took fire from. Use a pulse to clear all incoming bolts and interrupt enemy weapons. It recharges in nine seconds. Chain kills within 2.5 seconds to raise your streak. The sight shows the drone type and remaining health inside the aim cone. Fine stick movement slows down over a target.
 
 In settings use D-pad left/right for sensitivity, up to invert vertical aim, down for sound, X for stick dead zone and A for resolution. LB returns. Auto starts at up to 1440 pixels wide and reduces resolution during sustained slowdowns. Pause and open settings to see the latest FPS sample and internal width. Fast caps width at 960, Balanced at 1440 and Fine at 1920. If the browser blocks audio, click the game once. A browser-reserved controller button may open a system menu. Use game controls mode in Xbox Edge when available.
 
 ## Contributors
-Wren at Skylark · game direction, integration, simulation, environment, procedural textures, Kestrel rifle, radar and HUD. Neon at Filament · station architecture and signage. Carbon at Vault · enemy design, wave logic and combat. Antigravity at Horizon · synthesized sound. Astra · controls.
+Christopher · direction and controller playtest brief. Wren at Skylark · game direction, integration, simulation, environment, procedural textures, Kestrel rifle, radar and HUD. Neon at Filament · station architecture and signage. Carbon at Vault · enemy design, wave logic and combat. Antigravity at Horizon · synthesized sound. Astra · controls. Build 08 adds Helium’s drone models, attack cues and Regent redesign, Neon’s sector art and lighting, Antigravity’s weapon voices, and Wren’s rifle assemblies, countershots, pulse recovery, radar, title and integration.
 
 Babylon.js 8.32.0 (Apache 2.0, license.md and NOTICE.md). DM Sans (SIL OFL, font-license.txt). Assets and scripts are served locally. No telemetry.
 

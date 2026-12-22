@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERIHELION • Four Sectors</title>
-<link rel="stylesheet" href="style.css?v=7"><link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=8"><link rel="icon" href="data:,">
 </head>
 <body>
 <canvas id="view" tabindex="0"></canvas>
@@ -17,26 +17,26 @@
  <div id="cross"><i></i></div><div id="marker">×</div>
  <div id="gate" hidden></div><div id="regent" hidden><b></b></div><div id="alert"></div><div id="feed"></div>
  <div id="stats">SHIELD　<span id="shield"></span><div class="bar"><b id="charge"></b></div><span id="life"></span>　HULL</div>
- <div id="ammo"><span id="weapon">KESTREL</span><div><strong id="rounds"></strong> / <span id="capacity">30</span></div></div>
+ <div id="ammo"><span id="weapon">KESTREL</span><div><strong id="rounds"></strong> / <span id="capacity">30</span></div><i id="mag"></i></div>
  <div id="pickup"></div><div id="hint"></div>
 <div id="reconnect" role="status" hidden></div>
 </section>
 <main id="menu">
 <div id="panel">
-<label id="edition">FOUR SECTORS　 /　 07</label>
+<label id="edition">FOUR SECTORS　 /　 08</label>
 <h1>PERIHELION</h1>
-<p id="summary" hidden></p>
+<p id="summary" hidden></p><p id="record" hidden></p>
 <div id="actions">
 <button id="go" disabled>LOADING</button>
 <button id="training" disabled>X　 PRACTICE</button>
 </div>
 <div id="options" hidden><button id="sens"></button><button id="zone"></button><button id="sound"></button><button id="quality"></button><button id="invert"></button><button id="music"></button><button id="react"></button>
-<p>LS Move　 RS Look　 LT Aim　 RT Fire　 X Reload<br>A Jump　 B Crouch　 L3 Sprint　 LB Pulse　 ↓ Pause<br>♫　More Than Iron　 /　 Solarium</p>
+<p><span id="controls">LS Move　 RS Look　 LT Aim　 RT Fire　 X Reload<br>A Jump　 B Crouch　 L3 Sprint　 LB Pulse　 ↓ Pause</span><br>♫　More Than Iron　 /　 Solarium</p>
 <aside id="perf"></aside>
 </div>
 <div id="message" role="status"></div>
 </div>
 <footer><button id="settings">LB　 SETTINGS</button><button id="display">F　 FULLSCREEN</button></footer>
 </main>
-<script src="babylon.js"></script><script type="module" src="game.js?v=7"></script>
+<script src="babylon.js"></script><script type="module" src="game.js?v=8"></script>
 </body></html>
