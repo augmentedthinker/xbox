@@ -1,16 +1,15 @@
-import score from './iron-data.js?v=4'
-// PERIHELION • 09 — Diegetic Architectural Audio Fixtures (Helium / Atrium)
-// Replaces floating overlays, floor strips & sweeping beams with machined, room-integrated
-// music-reactive pillars, sill consoles, ceiling baffles, and spire collars gated by zone:
-//   0 Glasshouse · 1 Undertow · 2 Foundry · 3 Verdant (skip/Neon) · 4 Cryovault (skip/Neon) · 5 Zenith
-// Preserves soundtrack(scene) contract, iron-data clock sync, and Off/Low/Full reactive lights.
+import iron from './iron-data.js?v=4'
+import afterburn from './afterburn-data.js?v=10'
+import icebreaker from './icebreaker-data.js?v=10'
+import {createClub} from './club.js?v=10'
 
 const B = BABYLON
 const decode = s => Uint8Array.from(atob(s), c => c.charCodeAt(0))
-const bank = decode(score.bands), power = decode(score.rms), attack = decode(score.flux)
 const unit = x => Math.min(1, Math.max(0, x))
 const array = () => new Float32Array(32)
 
+function analyze(score){
+const bank = decode(score.bands), power = decode(score.rms), attack = decode(score.flux)
 // Derive broad pools of light from the recording's accents. Select local
 // maxima and leave space between peaks, even during busy percussion.
 const envelope = new Float32Array(power.length)
@@ -36,15 +35,34 @@ for (const i of accents) {
   }
 }
 
+return {score,bank,power,attack,envelope}
+}
+
+const songs=[
+  ['Afterburn','afterburn.m4a',afterburn],
+  ['Icebreaker','icebreaker.m4a',icebreaker],
+  ['More Than Iron','more-than-iron.m4a',iron]
+].map(([title,file,data])=>({title,file,...analyze(data)}))
+
 // Smooth around the recording clock, never the simulation clock.
 export function soundtrack(scene) {
   const song = document.createElement('audio')
-  song.loop = true; song.preload = 'auto'; song.src = 'more-than-iron.m4a'
+  let index=0
+  song.preload='auto'; song.src=songs[index].file
+  const club=createClub(scene)
   const field = makeField(scene)
   const frame = { bands: array(), bass: 0, mid: 0, air: 0, hit: 0, level: 0, pulse: 0, tint: 0, gain: 0, zone: 0 }
   let enabled = true, wants = false, blocked = false, failed = false, previous = -1
   song.addEventListener('error', () => { failed = true })
 
+  function next(){
+    index=(index+1)%songs.length
+    previous=-1
+    blocked=failed=false
+    song.src=songs[index].file
+    if(wants)play()
+  }
+  song.addEventListener('ended',next)
   function play() {
     wants = true
     if (!enabled || !song.paused || failed) return
@@ -60,6 +78,7 @@ export function soundtrack(scene) {
 
   function update(dt, amount, zone = 0) {
     frame.zone = zone
+    const {bank,power,attack,score,envelope}=songs[index]
     const t = song.currentTime
     const on = enabled && !song.paused && song.readyState >= 2 && amount > 0
     const n = Math.min(power.length - 2, Math.floor(t * score.fps))
@@ -90,11 +109,13 @@ export function soundtrack(scene) {
     frame.tint = .5 + (on ? .5 * amount * Math.sin(t * .46 + .6 * Math.sin(t * .17)) : 0)
     previous = t
     field(frame, t, on)
+    club(frame,t,on)
     return frame
   }
 
   return {
-    play, pause, volume, update,
+    play, pause, volume, update, next,
+    get title(){return songs[index].title},
     get prompt() {
       return enabled && wants ? (failed ? 'Music unavailable' : blocked ? 'Select the game with the browser cursor to enable audio.' : '') : ''
     }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PERIHELION • Six Sectors</title>
-<link rel="stylesheet" href="style.css?v=9"><link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=10"><link rel="icon" href="data:,">
 </head>
 <body>
 <canvas id="view" tabindex="0"></canvas>
@@ -17,13 +17,13 @@
  <div id="cross"><i></i></div><div id="marker">×</div>
  <div id="gate" hidden></div><div id="regent" hidden><b></b></div><div id="alert"></div><div id="feed"></div>
  <div id="stats">SHIELD　<span id="shield"></span><div class="bar"><b id="charge"></b></div><span id="life"></span>　HULL</div>
- <div id="ammo"><span id="weapon">KESTREL</span><div><strong id="rounds"></strong> <span id="reserve"></span></div><i id="mag"></i></div>
+ <div id="song" hidden></div><div id="rack"></div><div id="ammo"><span id="weapon">KESTREL</span><div><strong id="rounds"></strong> <span id="reserve"></span></div><i id="mag"></i></div>
  <div id="pickup"></div><div id="supply" hidden></div><div id="hint"></div>
 <div id="reconnect" role="status" hidden></div>
 </section>
 <main id="menu">
 <div id="panel">
-<label id="edition">SIX SECTORS　 /　 09</label>
+<label id="edition">SIX SECTORS　 /　 10</label>
 <h1>PERIHELION</h1>
 <p id="summary" hidden></p><p id="record" hidden></p>
 <div id="actions">
@@ -31,13 +31,13 @@
 <button id="training" disabled>X　 PRACTICE</button>
 </div>
 <div id="options" hidden><button id="sens"></button><button id="zone"></button><button id="sound"></button><button id="quality"></button><button id="invert"></button><button id="music"></button><button id="react"></button>
-<p><span id="controls">LS Move　 RS Look　 LT Aim　 RT Fire　 X Reload<br>A Jump　 B Crouch　 L3 Sprint　 LB Pulse　 ↓ Pause</span><br>♫　More Than Iron　 /　 Solarium</p>
+<p><span id="controls">LS Move　 RS Look　 LT Aim　 RT Fire　 X Reload<br>A Jump　 B Crouch　 L3 Sprint　 LB Pulse　 ↓ Pause</span><br>♫　Afterburn　 /　 Icebreaker　 /　 More Than Iron</p>
 <aside id="perf"></aside>
 </div>
-<div id="legend" hidden><span>◆　WEAPON</span><span>✚　HULL</span><span>▮▮▮　AMMO</span></div>
+<div id="legend" hidden><div><b>R　RAPID</b>Full auto</div><div><b>S　SPREAD</b>Five shots</div><div><b>L　LASER</b>Pierces three</div><div><b>N　NOVA</b>Area blast</div><small>Y / E　Cycle weapons　　 RB / G　Kestrel &amp; return　　 → / M　Next track<br>✚　35 hull　　 ▮▮▮　Ammo for all carried guns　　 Hits cost the active special</small></div>
 <div id="message" role="status"></div>
 </div>
 <footer><button id="settings">LB　 SETTINGS</button><button id="display">F　 FULLSCREEN</button></footer>
 </main>
-<script src="babylon.js"></script><script type="module" src="game.js?v=9"></script>
+<script src="babylon.js"></script><script type="module" src="game.js?v=10"></script>
 </body></html>

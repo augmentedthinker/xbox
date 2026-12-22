@@ -70,7 +70,12 @@ export function createRadar(scene,camera,audio){
     g.beginPath();g.arc(0,0,13,0,2*Math.PI);g.stroke()
    }
    g.fillStyle=color;g.shadowBlur=3;g.shadowColor='#000'
-   if(kind==='core'){g.rotate(Math.PI/4);g.fillRect(-7,-7,14,14)}
+   if(kind!=='med'&&kind!=='ammo'){
+    g.font='bold 20px sans-serif';g.textAlign='center'
+    g.strokeStyle='#071726';g.lineWidth=4
+    const letter=kind[0].toUpperCase()
+    g.strokeText(letter,0,7);g.fillText(letter,0,7)
+   }
    else if(kind==='med'){g.fillRect(-10,-4,20,8);g.fillRect(-4,-10,8,20)}
    else for(let i=-1;i<=1;i++)g.fillRect(i*7-2,-8,4,16)
    g.restore()

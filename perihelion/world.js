@@ -1,4 +1,4 @@
-import {armory} from './armory.js?v=9'
+import {armory} from './armory.js?v=10'
 const {MeshBuilder:M,Mesh,StandardMaterial,Color3:C,Vector3:V,Texture,TransformNode}=BABYLON
 export function build(scene,camera){
  const color=h=>C.FromHexString('#'+h)
@@ -82,10 +82,10 @@ export function build(scene,camera){
   shown=n
   const ctx=screen.getContext()
   ctx.fillStyle='#0c1723';ctx.fillRect(0,0,256,96)
-  ctx.fillStyle=n<7?'#ff5a20':accent
+  ctx.fillStyle=tier&&n<=capacity*.2?'#ff5a20':accent
   ctx.font='bold 29px monospace';ctx.fillText(model,12,44)
   ctx.fillRect(12,60,90*n/capacity,9)
-  ctx.font='bold 84px monospace';ctx.fillText(String(n).padStart(2,'0'),132,77)
+  ctx.font='bold 84px monospace';ctx.fillText(tier?String(n).padStart(2,'0'):'∞',132,77)
   screen.update()
  }
  // Warm glints along the forward glass
@@ -147,6 +147,7 @@ export function build(scene,camera){
  function tune(level,w){
   model=w.tag;accent=w.color;capacity=w.capacity;shown=-1
   select(level,w.color);tier=level
+  for(const ray of lines)ray.setEnabled(false)
   flare.emissiveColor=beam.emissiveColor=C.FromHexString(w.color)
  }
  function trace(end,slot=0){
@@ -156,7 +157,8 @@ export function build(scene,camera){
   const d=end.subtract(muzzle)
   if(d.length()<.4){line.setEnabled(false);return}
   line.position.copyFrom(muzzle.add(d.scale(.47)))
-  line.scaling.z=d.length()*.92
+  line.scaling.z=d.length()*.97
+  line.scaling.x=line.scaling.y=[1,1.3,1.7,5,7][tier]
   line.lookAt(end);line.setEnabled(true)
  }
  function light(t,w,kick,music,burst=0,zone=0){
@@ -191,8 +193,8 @@ export function build(scene,camera){
   }
   if(kick===1)jet.rotation.z=Math.random()*Math.PI
   jet.scaling.setAll(kick*(tier===1?.84:1))
-  beam.alpha=Math.min(.73,Math.max(0,kick-.48)*1.35)
-  if(kick<=.48)for(const ray of lines)ray.setEnabled(false)
+  beam.alpha=Math.min(.96,Math.max(0,kick-(tier>=3?.04:.48))*(tier>=3?2.2:1.35))
+  if(kick<=(tier>=3?.04:.48))for(const ray of lines)ray.setEnabled(false)
  }
  function resetFX(){
   for(const s of eject){s.b.setEnabled(false);s.t=0}

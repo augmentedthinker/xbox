@@ -1,4 +1,4 @@
-import {wallDistance} from './rooms.js?v=9'
+import {wallDistance} from './rooms.js?v=10'
 // PERIHELION • 09 — Combat System (6 sectors, 18 waves, +30% bolt damage, anti-deadlock Regent)
 // Wave director, four distinct solar-observatory drone archetypes with expressive visors/faces,
 // multi-stage charge & damage tells, dodgeable plasma bolts, hitscan magnetism, and instanced FX.
@@ -85,11 +85,29 @@ export function createCombat(scene) {
   const matCrownRage = makeUnlitMat("peri_crown_rage", 1.0, 0.16, 0.12);
 
   const matBolt = makeUnlitMat("peri_bolt_unlit", 1.0, 1.0, 1.0);
+  const matTrailCyan = makeUnlitMat("peri_trail_cyan", 0.34, 0.94, 1.0, 0.82);
+  matTrailCyan.alphaMode = B.Engine.ALPHA_ADD;
+  const matTrailCrimson = makeUnlitMat("peri_trail_crimson", 1.0, 0.24, 0.48, 0.84);
+  matTrailCrimson.alphaMode = B.Engine.ALPHA_ADD;
+  const matTrailAmber = makeUnlitMat("peri_trail_amber", 1.0, 0.62, 0.14, 0.88);
+  matTrailAmber.alphaMode = B.Engine.ALPHA_ADD;
+  const matTrailViolet = makeUnlitMat("peri_trail_violet", 0.94, 0.42, 1.0, 0.88);
+  matTrailViolet.alphaMode = B.Engine.ALPHA_ADD;
+  const matPulsePop = makeUnlitMat("peri_pulse_pop", 0.45, 0.96, 1.0, 0.90);
+  matPulsePop.alphaMode = B.Engine.ALPHA_ADD;
   const matSpark = makeUnlitMat("peri_spark_unlit", 1.0, 0.62, 0.18);
   const matSparkRage = makeUnlitMat("peri_spark_rage", 1.0, 0.28, 0.20);
-  const matSmoke = makeUnlitMat("peri_smoke_unlit", 0.12, 0.12, 0.15, 0.72);
-  const matShock = makeUnlitMat("peri_shock_unlit", 1.0, 0.76, 0.36, 0.76);
-  const matShockRage = makeUnlitMat("peri_shock_rage", 1.0, 0.28, 0.22, 0.82);
+  const matSmoke = makeUnlitMat("peri_smoke_unlit", 0.12, 0.12, 0.15, 0.56);
+  const matShock = makeUnlitMat("peri_shock_unlit", 1.0, 0.78, 0.36, 0.72);
+  matShock.alphaMode = B.Engine.ALPHA_ADD;
+  const matShockRage = makeUnlitMat("peri_shock_rage", 1.0, 0.28, 0.22, 0.76);
+  matShockRage.alphaMode = B.Engine.ALPHA_ADD;
+  const matShockCyan = makeUnlitMat("peri_shock_cyan", 0.38, 0.94, 1.0, 0.78);
+  matShockCyan.alphaMode = B.Engine.ALPHA_ADD;
+  const matShockCrimson = makeUnlitMat("peri_shock_crimson", 1.0, 0.26, 0.46, 0.78);
+  matShockCrimson.alphaMode = B.Engine.ALPHA_ADD;
+  const matShockViolet = makeUnlitMat("peri_shock_violet", 0.88, 0.46, 1.0, 0.82);
+  matShockViolet.alphaMode = B.Engine.ALPHA_ADD;
 
   // --- Geometry Baking Helpers (vertex-colored merged master templates) ---
   function paintMesh(mesh, color4) {
@@ -474,21 +492,104 @@ export function createCombat(scene) {
     return mergeTemplate("peri_tpl_regent_ring", parts, matHull);
   }
 
-  // 5. High-visibility Dodgeable Plasma Bolt Templates
-  function buildBoltTemplate(name, shroudColor, finColor, scale = 1) {
+  // 5. Distinct Vivid Enemy Ordnance Templates (Local +Z forward along velocity)
+  // 5a. Scout — Ion Plasma Lance (cyan-white needle, dark contrast ring, swept tail fins, wake)
+  function buildScoutBoltTemplate() {
     const parts = [];
-    zCyl({ diameterTop: 0.08 * scale, diameterBottom: 0.19 * scale, height: 0.82 * scale, tessellation: 8 }, 0, 0, 0.06 * scale, COL.hotWhite, parts);
-    const head = B.MeshBuilder.CreateSphere("p", { diameter: 0.30 * scale, segments: 8 }, scene);
-    head.position.z = 0.26 * scale;
-    parts.push(paintMesh(head, shroudColor));
-    const collar = B.MeshBuilder.CreateTorus("p", { diameter: 0.38 * scale, thickness: 0.06 * scale, tessellation: 14 }, scene);
+    // Hot glowing plasma lance core + bright tip
+    zCyl({ diameterTop: 0.05, diameterBottom: 0.16, height: 0.78, tessellation: 10 }, 0, 0, 0.14, COL.hotWhite, parts);
+    const tip = B.MeshBuilder.CreateSphere("p", { diameter: 0.24, segments: 8 }, scene);
+    tip.position.z = 0.46;
+    parts.push(paintMesh(tip, COL.ice));
+    // Contrast obsidian collar keeps the dart legible against bright cyan disco beams & window
+    const collar = B.MeshBuilder.CreateTorus("p", { diameter: 0.34, thickness: 0.055, tessellation: 14 }, scene);
     collar.rotation.x = Math.PI * 0.5;
-    collar.position.z = 0.12 * scale;
-    parts.push(paintMesh(collar, COL.darkCollar));
-    for (let i = 0; i < 2; i++) {
-      box(0.46 * scale, 0.048 * scale, 0.90 * scale, 0, 0, -0.1 * scale, 0, 0, (i * Math.PI) / 2, finColor, parts);
+    collar.position.z = 0.26;
+    parts.push(paintMesh(collar, COL.obsidian));
+    // Crisp swept cyan stabilizer fins
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      box(0.045, 0.24, 0.44, Math.cos(a) * 0.13, Math.sin(a) * 0.13, -0.08, 0, 0, a + Math.PI * 0.5, COL.ice, parts);
     }
-    return mergeTemplate(name, parts, matBolt);
+    // Tapered energized wake spine
+    zCyl({ diameterTop: 0.11, diameterBottom: 0.025, height: 0.82, tessellation: 8 }, 0, 0, -0.58, COL.ice, parts);
+    return mergeTemplate("peri_tpl_bolt_scout", parts, matBolt);
+  }
+
+  // 5b. Striker — Mantis Razor Needle (crimson-magenta dart, orange edges, sleek streak)
+  function buildStrikerBoltTemplate() {
+    const parts = [];
+    zCyl({ diameterTop: 0.04, diameterBottom: 0.15, height: 1.02, tessellation: 8 }, 0, 0, 0.18, COL.hotWhite, parts);
+    zCyl({ diameterTop: 0.02, diameterBottom: 0.22, height: 0.40, tessellation: 6 }, 0, 0, 0.56, COL.crimson, parts);
+    const collar = B.MeshBuilder.CreateTorus("p", { diameter: 0.36, thickness: 0.058, tessellation: 12 }, scene);
+    collar.rotation.x = Math.PI * 0.5;
+    collar.position.z = 0.30;
+    parts.push(paintMesh(collar, COL.darkCollar));
+    // Wide razor X-fins with safety-orange leading edge trim
+    for (let i = 0; i < 2; i++) {
+      const ang = (i * Math.PI) / 2 + Math.PI * 0.25;
+      box(0.56, 0.045, 0.62, 0, 0, -0.06, 0, 0, ang, COL.crimson, parts);
+      box(0.48, 0.052, 0.14, 0, 0, 0.20, 0, 0, ang, COL.orange, parts);
+    }
+    zCyl({ diameterTop: 0.12, diameterBottom: 0.02, height: 0.96, tessellation: 6 }, 0, 0, -0.72, COL.crimson, parts);
+    return mergeTemplate("peri_tpl_bolt_striker", parts, matBolt);
+  }
+
+  // 5c. Warden — Finned Armored Plasma Torpedo / Rocket
+  function buildWardenMissileTemplate() {
+    const parts = [];
+    // Sleek sculpted nosecone warhead (sharp needle tip — zero protruding ball)
+    zCyl({ diameterTop: 0.10, diameterBottom: 0.30, height: 0.34, tessellation: 12 }, 0, 0, 0.60, COL.orange, parts);
+    zCyl({ diameterTop: 0.018, diameterBottom: 0.10, height: 0.18, tessellation: 10 }, 0, 0, 0.85, COL.hotWhite, parts);
+    // Armored cylindrical fuselage with bright hazard bands for high-contrast readability
+    zCyl({ diameterTop: 0.30, diameterBottom: 0.30, height: 0.82, tessellation: 12 }, 0, 0, 0.04, COL.obsidian, parts);
+    zCyl({ diameterTop: 0.33, diameterBottom: 0.33, height: 0.12, tessellation: 12 }, 0, 0, 0.36, COL.gold, parts);
+    zCyl({ diameterTop: 0.33, diameterBottom: 0.33, height: 0.10, tessellation: 12 }, 0, 0, -0.08, COL.amber, parts);
+    // Flared exhaust nozzle bell
+    zCyl({ diameterTop: 0.24, diameterBottom: 0.32, height: 0.18, tessellation: 10 }, 0, 0, -0.44, COL.steel, parts);
+    // Four swept cruciform stabilizer fins with blazing orange tip caps
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      box(0.052, 0.28, 0.38, ca * 0.24, sa * 0.24, -0.19, 0, 0, a + Math.PI * 0.5, COL.boneShade, parts);
+      box(0.058, 0.075, 0.30, ca * 0.36, sa * 0.36, -0.25, 0, 0, a + Math.PI * 0.5, COL.orange, parts);
+    }
+    // Blazing layered thruster plume cone
+    zCyl({ diameterTop: 0.24, diameterBottom: 0.035, height: 0.82, tessellation: 10 }, 0, 0, -0.90, COL.amber, parts);
+    zCyl({ diameterTop: 0.13, diameterBottom: 0.02, height: 0.48, tessellation: 8 }, 0, 0, -0.73, COL.hotWhite, parts);
+    return mergeTemplate("peri_tpl_bolt_warden", parts, matBolt);
+  }
+
+  // 5d. Regent — Sovereign Finned Cruise Missile (boss salvo showpiece!)
+  function buildRegentMissileTemplate() {
+    const parts = [];
+    // Multi-stage crimson-and-gold armored warhead cone + sharp incandescent needle cap
+    zCyl({ diameterTop: 0.14, diameterBottom: 0.38, height: 0.44, tessellation: 12 }, 0, 0, 0.80, COL.crimson, parts);
+    zCyl({ diameterTop: 0.022, diameterBottom: 0.14, height: 0.24, tessellation: 10 }, 0, 0, 1.13, COL.hotWhite, parts);
+    zCyl({ diameterTop: 0.40, diameterBottom: 0.40, height: 0.11, tessellation: 12 }, 0, 0, 0.56, COL.gold, parts);
+    // Heavy armored obsidian fuselage with violet containment rails & rear gold collar
+    zCyl({ diameterTop: 0.36, diameterBottom: 0.36, height: 1.02, tessellation: 12 }, 0, 0, 0.02, COL.obsidian, parts);
+    zCyl({ diameterTop: 0.40, diameterBottom: 0.40, height: 0.11, tessellation: 12 }, 0, 0, -0.14, COL.violet, parts);
+    zCyl({ diameterTop: 0.40, diameterBottom: 0.40, height: 0.10, tessellation: 12 }, 0, 0, -0.44, COL.gold, parts);
+    // Nozzle bell
+    zCyl({ diameterTop: 0.29, diameterBottom: 0.38, height: 0.22, tessellation: 12 }, 0, 0, -0.58, COL.steel, parts);
+    // Forward angled canards + wide rear delta warhead fins
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2 + Math.PI * 0.25;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      box(0.048, 0.18, 0.24, ca * 0.24, sa * 0.24, 0.34, 0, 0, a + Math.PI * 0.5, COL.gold, parts);
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      box(0.062, 0.38, 0.48, ca * 0.32, sa * 0.32, -0.27, 0, 0, a + Math.PI * 0.5, COL.crimson, parts);
+      box(0.068, 0.095, 0.36, ca * 0.49, sa * 0.49, -0.35, 0, 0, a + Math.PI * 0.5, COL.amber, parts);
+    }
+    // Roaring violet-to-amber-to-white plasma exhaust plume
+    zCyl({ diameterTop: 0.30, diameterBottom: 0.035, height: 1.12, tessellation: 10 }, 0, 0, -1.19, COL.violet, parts);
+    zCyl({ diameterTop: 0.20, diameterBottom: 0.025, height: 0.72, tessellation: 8 }, 0, 0, -0.98, COL.amber, parts);
+    zCyl({ diameterTop: 0.11, diameterBottom: 0.02, height: 0.44, tessellation: 8 }, 0, 0, -0.83, COL.hotWhite, parts);
+    return mergeTemplate("peri_tpl_bolt_regent", parts, matBolt);
   }
 
   // 6. Upgraded Multi-part 3D Telegraph Reticle (ring + 4 crisp inward aperture ticks)
@@ -542,8 +643,37 @@ export function createCombat(scene) {
     regent: buildRegentRingTemplate(),
   };
 
-  const tplBoltStd = buildBoltTemplate("peri_tpl_bolt_std", COL.orange, COL.orange, 1.0);
-  const tplBoltHeavy = buildBoltTemplate("peri_tpl_bolt_hvy", COL.amber, COL.crimson, 1.22);
+  const tplBolt = {
+    scout: buildScoutBoltTemplate(),
+    striker: buildStrikerBoltTemplate(),
+    warden: buildWardenMissileTemplate(),
+    regent: buildRegentMissileTemplate(),
+  };
+
+  function makeTrailTemplate(name, size, len, mat) {
+    const m = B.MeshBuilder.CreateBox(name, { width: size, height: size, depth: len }, scene);
+    m.material = mat;
+    configureNonInteractive(m);
+    m.setEnabled(false);
+    return m;
+  }
+
+  const tplTrail = {
+    scout: makeTrailTemplate("peri_tpl_tr_scout", 0.085, 0.58, matTrailCyan),
+    striker: makeTrailTemplate("peri_tpl_tr_striker", 0.095, 0.68, matTrailCrimson),
+    warden: makeTrailTemplate("peri_tpl_tr_warden", 0.135, 0.72, matTrailAmber),
+    regent: makeTrailTemplate("peri_tpl_tr_regent", 0.165, 0.84, matTrailViolet),
+    pulse: makeTrailTemplate("peri_tpl_tr_pulse", 0.10, 0.34, matPulsePop),
+  };
+
+  const shockMatByKind = {
+    scout: matShockCyan,
+    striker: matShockCrimson,
+    warden: matShock,
+    regent: matShockViolet,
+    pulse: matShockCyan,
+    rage: matShockRage,
+  };
 
   const tplTelegraph = buildTelegraphTemplate();
   const tplTelegraphCone = buildTelegraphConeTemplate();
@@ -582,7 +712,19 @@ export function createCombat(scene) {
   configureNonInteractive(tplShock);
   tplShock.setEnabled(false);
 
-  // Archetype tuning table (+30% bolt damage at source for Build 09 stakes)
+  // Hollow crisp shockwave ring for projectile & pulse impacts (reads like plasma energy, never a flat disc)
+  const tplImpRing = B.MeshBuilder.CreateTorus(
+    "peri_tpl_imp_ring",
+    { diameter: 0.92, thickness: 0.085, tessellation: 22 },
+    scene
+  );
+  tplImpRing.rotation.x = Math.PI * 0.5;
+  tplImpRing.bakeCurrentTransformIntoVertices();
+  tplImpRing.material = matShockCyan;
+  configureNonInteractive(tplImpRing);
+  tplImpRing.setEnabled(false);
+
+  // Archetype tuning table (Build 08 damage values restored: 14 / 13 / 16 / 17)
   const ARCHETYPES = {
     scout: {
       hp: 3,
@@ -598,7 +740,7 @@ export function createCombat(scene) {
       cooldownMax: 3.1,
       telegraphDur: 0.78,
       boltSpeed: 11.8,
-      boltDamage: 18,
+      boltDamage: 14,
       idleMat: matCoreScout,
     },
     striker: {
@@ -615,7 +757,7 @@ export function createCombat(scene) {
       cooldownMax: 3.25,
       telegraphDur: 0.70,
       boltSpeed: 13.0,
-      boltDamage: 17,
+      boltDamage: 13,
       idleMat: matCoreStriker,
     },
     warden: {
@@ -632,7 +774,7 @@ export function createCombat(scene) {
       cooldownMax: 3.7,
       telegraphDur: 0.82,
       boltSpeed: 12.2,
-      boltDamage: 21,
+      boltDamage: 16,
       idleMat: matCoreWarden,
     },
     regent: {
@@ -649,7 +791,7 @@ export function createCombat(scene) {
       cooldownMax: 1.04,
       telegraphDur: 0.58,
       boltSpeed: 12.2,
-      boltDamage: 22,
+      boltDamage: 17,
       idleMat: matCoreRegent,
     },
   };
@@ -688,8 +830,8 @@ export function createCombat(scene) {
   }
 
   function spawnFxBurst(center, shardCount, sparkCount, withShock, rage = false, smokeCount = 0) {
-    if (fx.length > 110) {
-      const drop = fx.splice(0, fx.length - 74);
+    if (fx.length > 165) {
+      const drop = fx.splice(0, fx.length - 120);
       for (const item of drop) item.mesh.dispose();
     }
 
@@ -1070,21 +1212,153 @@ export function createCombat(scene) {
     spawnWave(1, tmpPlayerFallback);
   }
 
-  function launchBolt(origin, dir, speed, damageAmt, heavy, sourcePos) {
-    const tpl = heavy ? tplBoltHeavy : tplBoltStd;
-    const mesh = tpl.createInstance("peri_bolt_" + nextId++);
+  function spawnTrailNode(pos, dir, kind) {
+    if (fx.length > 180) {
+      const drop = fx.splice(0, fx.length - 135);
+      for (const item of drop) item.mesh.dispose();
+    }
+    const missile = kind === "warden" || kind === "regent";
+    const backOffset = kind === "regent" ? 1.15 : kind === "warden" ? 0.86 : 0.62;
+    const tailPos = pos.subtract(dir.scale(backOffset));
+
+    const tr = (tplTrail[kind] || tplTrail.scout).createInstance("peri_fx_tr_" + nextId++);
+    configureNonInteractive(tr);
+    tr.position.copyFrom(tailPos);
+    tr.lookAt(pos);
+    fx.push({
+      kind: "trail",
+      mesh: tr,
+      vel: dir.scale(missile ? -0.9 : -0.4),
+      rotVel: null,
+      age: 0,
+      life: kind === "regent" ? 0.30 : kind === "warden" ? 0.25 : 0.17,
+      baseScale: 1.0,
+    });
+
+    if (missile) {
+      const sm = tplSmoke.createInstance("peri_fx_sm_" + nextId++);
+      configureNonInteractive(sm);
+      sm.position.set(
+        tailPos.x + randRange(-0.08, 0.08),
+        tailPos.y + randRange(-0.08, 0.08),
+        tailPos.z + randRange(-0.08, 0.08)
+      );
+      sm.rotation.set(randRange(0, 6.28), randRange(0, 6.28), 0);
+      fx.push({
+        kind: "smoke",
+        mesh: sm,
+        vel: new B.Vector3(randRange(-0.4, 0.4), randRange(0.45, 1.05), randRange(-0.4, 0.4)),
+        rotVel: new B.Vector3(randRange(-3, 3), randRange(-3, 3), 0),
+        age: 0,
+        life: kind === "regent" ? 0.44 : 0.36,
+        baseScale: kind === "regent" ? 1.15 : 0.88,
+      });
+    }
+  }
+
+  function spawnProjectileImpact(pos, kind, reason = "wall") {
+    if (fx.length > 170) {
+      const drop = fx.splice(0, fx.length - 125);
+      for (const item of drop) item.mesh.dispose();
+    }
+    const missile = kind === "warden" || kind === "regent";
+    const isPulse = reason === "pulse";
+    const isPlayer = reason === "player";
+    const shockKey = isPulse ? "pulse" : kind;
+
+    // Color-matched hollow expanding plasma shock ring so wall, player & pulse hits read crisply
+    const shock = tplImpRing.clone("peri_fx_imp_" + nextId++);
+    shock.material = shockMatByKind[shockKey] || matShock;
+    configureNonInteractive(shock);
+    shock.setEnabled(true);
+    shock.position.copyFrom(pos);
+    shock.rotation.set(randRange(-0.5, 0.5), randRange(-0.5, 0.5), randRange(0, 6.28));
+    const scaleMul = isPulse ? (missile ? 1.15 : 0.72) : isPlayer ? 0.75 : (kind === "regent" ? 1.25 : kind === "warden" ? 0.95 : 0.56);
+    shock.scaling.setAll(0.24 * scaleMul);
+    fx.push({
+      kind: "shock",
+      mesh: shock,
+      vel: null,
+      rotVel: new B.Vector3(0, 0, isPulse ? 4.5 : 2.5),
+      age: 0,
+      life: isPulse ? 0.28 : missile ? 0.30 : 0.20,
+      baseScale: scaleMul,
+    });
+
+    const sparkTpl = isPulse ? tplTrail.pulse : (kind === "striker" || kind === "regent") ? tplSparkRage : tplSpark;
+    const sparkCount = isPulse ? (missile ? 5 : 3) : missile ? 7 : isPlayer ? 5 : 4;
+    for (let i = 0; i < sparkCount; i++) {
+      const m = sparkTpl.createInstance("peri_fx_sp_" + nextId++);
+      configureNonInteractive(m);
+      m.position.copyFrom(pos);
+      const theta = randRange(0, Math.PI * 2);
+      const elev = randRange(-0.6, 0.85);
+      const spd = randRange(4.0, missile ? 11.5 : 8.2);
+      const vel = new B.Vector3(
+        Math.cos(theta) * Math.cos(elev) * spd,
+        Math.sin(elev) * spd + (missile ? 1.4 : 0.6),
+        Math.sin(theta) * Math.cos(elev) * spd
+      );
+      m.lookAt(pos.add(vel));
+      fx.push({
+        kind: "spark",
+        mesh: m,
+        vel,
+        rotVel: null,
+        age: 0,
+        life: randRange(0.14, missile ? 0.30 : 0.22),
+        baseScale: isPulse ? 0.72 : randRange(0.75, missile ? 1.25 : 0.95),
+      });
+    }
+
+    if (missile && !isPulse) {
+      const puffs = kind === "regent" ? 3 : 2;
+      for (let i = 0; i < puffs; i++) {
+        const sm = tplSmoke.createInstance("peri_fx_sm_" + nextId++);
+        configureNonInteractive(sm);
+        sm.position.set(
+          pos.x + randRange(-0.18, 0.18),
+          pos.y + randRange(-0.14, 0.18),
+          pos.z + randRange(-0.18, 0.18)
+        );
+        sm.rotation.set(randRange(0, 6.28), randRange(0, 6.28), 0);
+        fx.push({
+          kind: "smoke",
+          mesh: sm,
+          vel: new B.Vector3(randRange(-0.9, 0.9), randRange(1.0, 2.4), randRange(-0.9, 0.9)),
+          rotVel: new B.Vector3(randRange(-3, 3), randRange(-3, 3), 0),
+          age: 0,
+          life: randRange(0.36, 0.58),
+          baseScale: kind === "regent" ? 1.55 : 1.2,
+        });
+      }
+    }
+  }
+
+  function launchBolt(origin, dir, speed, damageAmt, kind, sourcePos) {
+    const boltKind = tplBolt[kind] ? kind : "scout";
+    const missile = boltKind === "warden" || boltKind === "regent";
+    const mesh = tplBolt[boltKind].createInstance("peri_bolt_" + nextId++);
     configureNonInteractive(mesh);
     mesh.position.copyFrom(origin);
     mesh.lookAt(origin.add(dir));
 
+    // Ignition flash & tiny exhaust puff on launch so missiles visibly fire off the drone
+    spawnTrailNode(origin, dir, boltKind);
+    if (missile) {
+      spawnFxBurst(origin, 0, 3, false, boltKind === "regent", 1);
+    }
+
     bolts.push({
       mesh,
+      kind: boltKind,
       pos: origin.clone(),
       vel: dir.scale(speed),
       dir: dir.clone(),
       damage: damageAmt,
-      radius: heavy ? 0.25 : 0.20,
+      radius: boltKind === "regent" ? 0.28 : boltKind === "warden" ? 0.26 : boltKind === "striker" ? 0.21 : 0.20,
       roll: randRange(0, Math.PI * 2),
+      trailTimer: missile ? 0.02 : 0.035,
       age: 0,
       maxLife: 4.2,
       sourcePos: sourcePos.clone(),
@@ -1097,7 +1371,7 @@ export function createCombat(scene) {
     toPlayer.y -= 0.22;
     const dist = Math.max(0.5, toPlayer.length());
     const baseDir = toPlayer.scale(1 / dist);
-    const muzzlePos = muzzle.add(baseDir.scale(d.spec.coreZ + 0.22));
+    const muzzlePos = muzzle.add(baseDir.scale(d.spec.coreZ + 0.26));
 
     // Expressive weapon kick on the drone hull
     d.recoilZ = d.type === "regent" ? -0.34 : -0.20;
@@ -1116,7 +1390,7 @@ export function createCombat(scene) {
       for (const a of angles) {
         const ca = Math.cos(a), sa = Math.sin(a);
         const fanDir = baseDir.scale(ca).add(right.scale(sa)).normalize();
-        launchBolt(muzzlePos, fanDir, d.spec.boltSpeed, d.spec.boltDamage, true, muzzle);
+        launchBolt(muzzlePos, fanDir, d.spec.boltSpeed, d.spec.boltDamage, d.type, muzzle);
       }
     } else if (d.type === "striker") {
       const tFlight = dist / d.spec.boltSpeed;
@@ -1126,9 +1400,9 @@ export function createCombat(scene) {
         playerPos.z + playerVelHint.z * tFlight * 0.22
       );
       const dir = aimPoint.subtract(muzzlePos).normalize();
-      launchBolt(muzzlePos, dir, d.spec.boltSpeed, d.spec.boltDamage, false, muzzle);
+      launchBolt(muzzlePos, dir, d.spec.boltSpeed, d.spec.boltDamage, "striker", muzzle);
     } else {
-      launchBolt(muzzlePos, baseDir, d.spec.boltSpeed, d.spec.boltDamage, false, muzzle);
+      launchBolt(muzzlePos, baseDir, d.spec.boltSpeed, d.spec.boltDamage, "scout", muzzle);
     }
   }
 
@@ -1429,7 +1703,7 @@ export function createCombat(scene) {
       }
     }
 
-    // Update enemy plasma bolts
+    // Update enemy plasma bolts & finned missiles with energized trails and rich impacts
     for (let i = bolts.length - 1; i >= 0; i--) {
       const b = bolts[i];
       b.age += step;
@@ -1437,7 +1711,7 @@ export function createCombat(scene) {
       b.pos.addInPlace(b.vel.scale(step));
 
       if (level && wallDistance(level, tmpVecA, b.vel, step + 1e-6) <= step) {
-        spawnFxBurst(b.pos, 0, 3, false);
+        spawnProjectileImpact(b.pos, b.kind, "wall");
         b.mesh.dispose();
         bolts.splice(i, 1);
         continue;
@@ -1446,7 +1720,7 @@ export function createCombat(scene) {
         if (matchTime >= 4.0 && typeof damage === "function") {
           damage(b.damage, b.sourcePos.clone());
         }
-        spawnFxBurst(b.pos, 0, 4, false);
+        spawnProjectileImpact(b.pos, b.kind, "player");
         b.mesh.dispose();
         bolts.splice(i, 1);
         continue;
@@ -1458,18 +1732,30 @@ export function createCombat(scene) {
         b.pos.y <= BOLT_LIMITS.minY ||
         b.pos.y >= BOLT_LIMITS.maxY
       ) {
-        spawnFxBurst(b.pos, 0, 3, false);
+        spawnProjectileImpact(b.pos, b.kind, "wall");
         b.mesh.dispose();
         bolts.splice(i, 1);
         continue;
       }
 
+      // Energized flight trail cadence (denser smoky fire wake on finned missiles)
+      b.trailTimer -= step;
+      if (b.trailTimer <= 0) {
+        spawnTrailNode(b.pos, b.dir, b.kind);
+        b.trailTimer = b.kind === "regent" ? 0.036 : b.kind === "warden" ? 0.044 : 0.052;
+      }
+
       b.mesh.position.copyFrom(b.pos);
-      b.roll += step * 11.0;
+      b.roll += step * (b.kind === "regent" ? 6.5 : b.kind === "warden" ? 5.2 : 11.5);
       b.mesh.rotation.z = b.roll;
+      // Subtle exhaust pulse on missiles so they stay electric against disco washes
+      if (b.kind === "warden" || b.kind === "regent") {
+        const pulseScale = 1.0 + Math.sin(b.age * 36) * 0.06;
+        b.mesh.scaling.set(1.0, 1.0, pulseScale);
+      }
     }
 
-    // Update transient debris shards, sparks, smoke, and shockwaves
+    // Update transient debris shards, sparks, energized trails, smoke, and shockwaves
     for (let i = fx.length - 1; i >= 0; i--) {
       const item = fx[i];
       item.age += step;
@@ -1492,6 +1778,10 @@ export function createCombat(scene) {
         item.mesh.position.addInPlace(item.vel.scale(step));
         const shrink = item.baseScale * (1 - u);
         item.mesh.scaling.set(shrink, shrink, shrink * (1.2 - u * 0.5));
+      } else if (item.kind === "trail") {
+        item.mesh.position.addInPlace(item.vel.scale(step));
+        const s = item.baseScale * (1 - u);
+        item.mesh.scaling.set(Math.max(0.02, s * 0.9), Math.max(0.02, s * 0.9), Math.max(0.05, 1.0 - u * 0.55));
       } else if (item.kind === "smoke") {
         item.mesh.position.addInPlace(item.vel.scale(step));
         item.mesh.rotation.x += item.rotVel.x * step;
@@ -1500,13 +1790,14 @@ export function createCombat(scene) {
         item.mesh.scaling.setAll(Math.max(0.02, grow));
       } else if (item.kind === "shock") {
         item.mesh.scaling.setAll(0.35 + u * 2.25 * item.baseScale);
+        if (item.rotVel) item.mesh.rotation.z += item.rotVel.z * step;
       }
     }
 
     return stateOut();
   }
 
-  function selectDrone(origin, direction) {
+  function selectDrone(origin, direction, skip = null) {
     if (!active || won || drones.length === 0 || !origin || !direction) return null;
 
     const dirLen = direction.length();
@@ -1520,6 +1811,7 @@ export function createCombat(scene) {
 
     for (let i = 0; i < drones.length; i++) {
       const d = drones[i];
+      if (skip && typeof skip.has === 'function' && skip.has(d)) continue;
       const center = d.root.position;
       tmpVecB.copyFrom(center).subtractInPlace(origin);
       const t = B.Vector3.Dot(tmpVecB, dir);
@@ -1554,6 +1846,9 @@ export function createCombat(scene) {
 
   function pulse() {
     const count = bolts.length;
+    for (const b of bolts) {
+      spawnProjectileImpact(b.pos, b.kind, "pulse");
+    }
     clearBolts();
     for (const d of drones) {
       d.charging = false;
@@ -1569,10 +1864,11 @@ export function createCombat(scene) {
     return count;
   }
 
-  function shoot(origin, direction) {
-    const result = selectDrone(origin, direction);
+  function shoot(origin, direction, power = 1, skip = null) {
+    const result = selectDrone(origin, direction, skip);
     if (!result) return null;
     const { drone: target, bestIndex, bestClosest, dir } = result;
+    if (skip && typeof skip.add === 'function') skip.add(target);
     const center = target.root.position;
 
     const radial = bestClosest.subtract(center);
@@ -1590,7 +1886,8 @@ export function createCombat(scene) {
       target.stunTimer = 0.48;
       target.fireTimer = Math.max(1.25, target.fireTimer);
     }
-    target.hp -= counter ? 2 : 1;
+    const basePower = Number.isFinite(power) ? Math.max(0, power) : 1;
+    target.hp -= basePower + (counter ? 1 : 0);
     const killed = target.hp <= 0;
 
     if (killed) {
@@ -1624,7 +1921,7 @@ export function createCombat(scene) {
         target.enraged = true;
         spawnFxBurst(center, 10, 18, true, true, 4);
       }
-      spawnFxBurst(impactPoint, 2, 6, false, target.enraged, target.hp === 1 ? 1 : 0);
+      spawnFxBurst(impactPoint, basePower >= 2 ? 3 : 2, basePower >= 2 ? 9 : 6, false, target.enraged, target.hp === 1 ? 1 : 0);
     }
 
     return { point: impactPoint, counter, killed, type: target.type };

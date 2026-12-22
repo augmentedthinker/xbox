@@ -14,15 +14,11 @@
  *     mute(bool)
  *   }
  *
- * Weapon tiers (0..3):
- *   0: KESTREL (KR-09) — Precision rail-induction carbine (9 rps, crisp mechanical bolt)
- *   1: RAPID           — High-cycle mint-plasma accelerator (14 rps, tight rotary zip)
- *   2: TRIDENT (TRI-3) — Tri-beam stereo arc splitter (14 rps, wide 3-prong electric snap)
- *   3: NOVA            — Five-way singularity scatter cannon (15 rps, sub-gravity roar + chorus flare)
+ * Weapons in rack order: Kestrel, Rapid, Spread, Laser, Nova.
  *
  * Sound names:
  *   shot, hit, kill, reload, jump, land, step, damage, shield, start, win, lose,
- *   charge, enemy, pulse, upgrade, airlock (plus aliases shot0..shot3, kestrel, rapid, trident, nova)
+ *   charge, enemy, pulse, upgrade, airlock (plus aliases shot0..shot4, kestrel, rapid, spread, laser, nova)
  */
 
 const SOUND_NAMES = new Set([
@@ -30,7 +26,7 @@ const SOUND_NAMES = new Set([
   'shot0',
   'shot1',
   'shot2',
-  'shot3',
+  'shot3', 'shot4', 'spread', 'laser',
   'kestrel',
   'rapid',
   'trident',
@@ -63,7 +59,7 @@ const TIER_ALIASES = {
   kestrel: 0,
   rapid: 1,
   trident: 2,
-  nova: 3,
+  spread: 2, laser: 3, nova: 4, shot4: 4,
 };
 
 // Musical interval multipliers for 2.5s kill-streak chime escalation (x1 .. x6+)
@@ -75,7 +71,7 @@ function clamp(v, lo, hi) {
 
 function clampTier(t, fallback = 0) {
   if (!Number.isFinite(t)) return fallback;
-  return Math.max(0, Math.min(3, Math.trunc(t)));
+  return Math.max(0, Math.min(4, Math.trunc(t)));
 }
 
 function rand(lo, hi) {
@@ -667,7 +663,7 @@ export function createAudio() {
   }
 
   // ---------------------------------------------------------------------------
-  // FOUR DISTINCT WEAPON SIGNATURES (TIERS 0..3)
+  // FIVE WEAPON SIGNATURES
   // ---------------------------------------------------------------------------
 
   // Tier 0: KESTREL (KR-09) — Precision Rail-Induction Carbine (9 rps)
@@ -804,7 +800,7 @@ export function createAudio() {
 
   // Tier 2: TRIDENT (TRI-3) — Tri-Beam Stereo Arc Splitter (14 rps, 3 rays)
   // Center dual-chamber bark + wide micro-staggered left/right electric arc cracks & triad whip.
-  function fireTrident(pan) {
+  function fireSpread(pan) {
     const t = ctx.currentTime;
     const centerOut = makeVoiceOut(pan, 0.14);
     const leftOut = makeVoiceOut(clamp(pan - 0.72, -1, 1), 0.11);
@@ -967,7 +963,14 @@ export function createAudio() {
     });
   }
 
-  const WEAPON_VOICES = [fireKestrel, fireRapid, fireTrident, fireNova];
+  function fireLaser(pan){
+    const out=makeVoiceOut(pan,.17),start=ctx.currentTime
+    for(const ratio of [1,1.012,2]){
+      playTone(out,{type:'sine',start,dur:.24,freq:1900*ratio,endFreq:290*ratio,gain:.19/ratio,attack:.002,hold:.026})
+    }
+    playTone(out,{type:'triangle',start,dur:.16,freq:355,endFreq:65,gain:.46,attack:.002,hold:.019})
+  }
+  const WEAPON_VOICES = [fireKestrel, fireRapid, fireSpread, fireLaser, fireNova];
 
   const synth = {
     shot(pan, tierArg) {
@@ -1123,7 +1126,7 @@ export function createAudio() {
       const t = ctx.currentTime;
       const out = makeVoiceOut(pan, 0.11);
       // Synchronized to game.js's exact 1.36s reload duration & current weapon tier!
-      const tierPitch = [1.0, 1.18, 1.08, 0.88][activeTier];
+      const tierPitch = [1.0, 1.18, 1.08, 1.36, 0.88][activeTier];
 
       // Stage 1 (0.00s): Breech latch release & spent cell eject slide
       playNoise(out, {
@@ -1627,7 +1630,7 @@ export function createAudio() {
     },
     upgrade(pan, tier) {
       const now = ctx.currentTime;
-      activeTier = clampTier(tier, Math.min(3, activeTier + 1));
+      activeTier = clampTier(tier, Math.min(4, activeTier + 1));
       const out = makeVoiceOut(pan, 0.30);
 
       // Magnetic core absorption thump + tier-escalating crystalline power-up chord
@@ -1641,7 +1644,7 @@ export function createAudio() {
         attack: 0.004,
         hold: 0.05,
       });
-      const baseScale = [1.0, 1.0, 1.122, 1.26][activeTier];
+      const baseScale = [1.0, 1.0, 1.122, 1.5, 1.26][activeTier];
       [440, 659.25, 880, 1318.51, 1760].forEach((freq, i) => {
         if (i === 4 && activeTier < 3) return;
         playTone(out, {
