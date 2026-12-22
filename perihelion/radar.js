@@ -60,11 +60,20 @@ export function createRadar(scene,camera,audio){
    g.fillStyle='#52ffb2'
    g.fillRect(92+(x*a-z*b)*scale,90-(z*a+x*b)*scale,16,20)
   }
-  for(const pos of drops){
+  for(const {pos,kind,color,priority} of drops){
    const x=pos.x-camera.position.x,z=pos.z-camera.position.z
    const scale=Math.min(4.6,86/Math.max(.1,Math.hypot(x,z)))
    g.save();g.translate(100+(x*a-z*b)*scale,100-(z*a+x*b)*scale)
-   g.rotate(Math.PI/4);g.fillStyle='#44ffb4';g.fillRect(-7,-7,14,14);g.restore()
+   if(!priority)g.globalAlpha=.48
+   if(priority>=4){
+    g.strokeStyle=color;g.lineWidth=2
+    g.beginPath();g.arc(0,0,13,0,2*Math.PI);g.stroke()
+   }
+   g.fillStyle=color;g.shadowBlur=3;g.shadowColor='#000'
+   if(kind==='core'){g.rotate(Math.PI/4);g.fillRect(-7,-7,14,14)}
+   else if(kind==='med'){g.fillRect(-10,-4,20,8);g.fillRect(-4,-10,8,20)}
+   else for(let i=-1;i<=1;i++)g.fillRect(i*7-2,-8,4,16)
+   g.restore()
   }
   for(;i<pool.length;i++)pool[i].setEnabled(false)
  }

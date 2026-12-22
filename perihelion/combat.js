@@ -1,5 +1,5 @@
-import {wallDistance} from './rooms.js?v=8'
-// PERIHELION • 08 — Combat System (Carbon base; Helium / Atrium silhouette, face & telegraph redesign)
+import {wallDistance} from './rooms.js?v=9'
+// PERIHELION • 09 — Combat System (6 sectors, 18 waves, +30% bolt damage, anti-deadlock Regent)
 // Wave director, four distinct solar-observatory drone archetypes with expressive visors/faces,
 // multi-stage charge & damage tells, dodgeable plasma bolts, hitscan magnetism, and instanced FX.
 
@@ -7,13 +7,17 @@ export function createCombat(scene) {
   const B = globalThis.BABYLON;
   if (!B) throw new Error("BABYLON global is required before createCombat(scene).");
 
+  // Six sectors, 18 waves. Regent appears strictly in index 5 (Zenith) Wave 3.
+  // Every wave caps simultaneous hostiles at <= 8.
   const routes = [
-    ['ssss','stwts','tswtwst'],
-    ['ststs','wttssw','ttwswtt'],
-    ['stwtts','wsttswt','twwttwt'],
-    ['wtstwt','wtwtwtw','tsrst']
-  ].map(bay=>bay.map(row=>Array.from(row,c=>({s:'scout',t:'striker',w:'warden',r:'regent'})[c])))
-  let level=0, WAVE_PLANS=routes[0], TOTAL_HOSTILES=16
+    ['ssss', 'ststs', 'swttws'],       // 0 Glasshouse (15) — clear solar arc, learn counters & strafing
+    ['stwts', 'wttssw', 'twswtwt'],    // 1 Undertow   (18) — barrier crossfire & twin Warden lanes
+    ['stwtts', 'wsttswt', 'twtwtws'],  // 2 Foundry    (20) — rear flank ambushes & triple Warden push
+    ['tsswtt', 'swtwsts', 'wtwsstwt'], // 3 Verdant    (21) — elevated canopy sweeps & 8-drone pincer
+    ['wtstwst', 'ttwtwtw', 'wtwttwst'],// 4 Cryovault  (22) — layered Warden phalanx & flanking suppression
+    ['wtstwt', 'wtwtwtw', 'tsrst'],    // 5 Zenith     (18) — honor guard gauntlet + Regent boss finale
+  ].map(bay => bay.map(row => Array.from(row, c => ({ s: 'scout', t: 'striker', w: 'warden', r: 'regent' })[c])));
+  let level = 0, WAVE_PLANS = routes[0], TOTAL_HOSTILES = 15;
 
   // Observatory safe flight volume (walls at ±14, floor 0, ceiling 9).
   const BOUNDS = { minX: -11.8, maxX: 11.8, minZ: -11.6, maxZ: 11.4, minY: 1.55, maxY: 6.1 };
@@ -578,7 +582,7 @@ export function createCombat(scene) {
   configureNonInteractive(tplShock);
   tplShock.setEnabled(false);
 
-  // Archetype tuning table
+  // Archetype tuning table (+30% bolt damage at source for Build 09 stakes)
   const ARCHETYPES = {
     scout: {
       hp: 3,
@@ -594,7 +598,7 @@ export function createCombat(scene) {
       cooldownMax: 3.1,
       telegraphDur: 0.78,
       boltSpeed: 11.8,
-      boltDamage: 14,
+      boltDamage: 18,
       idleMat: matCoreScout,
     },
     striker: {
@@ -611,7 +615,7 @@ export function createCombat(scene) {
       cooldownMax: 3.25,
       telegraphDur: 0.70,
       boltSpeed: 13.0,
-      boltDamage: 13,
+      boltDamage: 17,
       idleMat: matCoreStriker,
     },
     warden: {
@@ -628,7 +632,7 @@ export function createCombat(scene) {
       cooldownMax: 3.7,
       telegraphDur: 0.82,
       boltSpeed: 12.2,
-      boltDamage: 16,
+      boltDamage: 21,
       idleMat: matCoreWarden,
     },
     regent: {
@@ -645,7 +649,7 @@ export function createCombat(scene) {
       cooldownMax: 1.04,
       telegraphDur: 0.58,
       boltSpeed: 12.2,
-      boltDamage: 17,
+      boltDamage: 22,
       idleMat: matCoreRegent,
     },
   };
@@ -668,6 +672,7 @@ export function createCombat(scene) {
   let matchTime = 0;
   let waveDelayTimer = 0;
   let globalFireGap = 0;
+  let bossReinforceTimer = 0;
   let nextId = 1;
 
   const drones = [];
@@ -772,10 +777,10 @@ export function createCombat(scene) {
     }
   }
 
-  function computeWaveAnchor(index, count, waveNum, playerPos) {
+  function computeWaveAnchor(index, count, waveNum, playerPos, type, typeSlot = 0) {
     const t = count <= 1 ? 0.5 : index / (count - 1);
     const spreadX = waveNum === 1 ? 8.6 : waveNum === 2 ? 10.2 : 10.8;
-    let x = (t - 0.5) * 2 * spreadX + randRange(-0.7, 0.7);
+    let x = (t - 0.5) * 2 * spreadX + randRange(-0.65, 0.65);
     let z;
     if (waveNum === 1) {
       z = 4.2 + Math.sin(t * Math.PI) * 3.8 + randRange(-0.6, 0.8);
@@ -786,6 +791,58 @@ export function createCombat(scene) {
       z = (row === 0 ? 7.6 : row === 1 ? 3.2 : -0.8) + randRange(-0.9, 0.9);
     }
     let y = 2.45 + (index % 3) * 0.85 + randRange(-0.22, 0.28);
+
+    // Distinct tactical sector formations
+    if (level === 1) {
+      // Undertow: wide wings framing the paired cover barriers
+      x = clamp(x * 1.18, -11.0, 11.0);
+      y = Math.max(3.3, y + 0.48);
+    } else if (level === 2) {
+      // Foundry: rear ambushers punish tunnel vision
+      y = Math.max(3.3, y + 0.65);
+      if (waveNum > 1 && index % 3 === 0 && playerPos.z > -6) z = -9.0;
+    } else if (level === 3) {
+      // Verdant: wide alternating canopy arc (high/low tiers spread cleanly across sightlines)
+      const highTier = index % 2 === 0;
+      y = highTier ? 5.05 + randRange(-0.2, 0.35) : 3.25 + randRange(-0.15, 0.25);
+      x = (t - 0.5) * 20.4 + randRange(-0.35, 0.35);
+      z = highTier ? 6.4 - Math.abs(t - 0.5) * 2.6 : 1.6 + Math.abs(t - 0.5) * 2.8;
+      if (waveNum === 3 && type === 'scout' && playerPos.z > -6) z = -8.4;
+    } else if (level === 4) {
+      // Cryovault: disciplined Warden phalanx + staggered wide Striker orbit + rear Scouts
+      y = Math.max(3.35, y + 0.85);
+      if (type === 'warden') {
+        z = 5.6 + randRange(-0.6, 0.9);
+        x = (typeSlot - 1) * 5.2 + randRange(-0.4, 0.4);
+        y = 3.9 + (typeSlot % 2) * 0.65;
+      } else if (type === 'striker') {
+        const flankSide = typeSlot % 2 === 0 ? -1 : 1;
+        const flankRow = Math.floor(typeSlot / 2);
+        x = flankSide * (flankRow === 0 ? 10.6 : 8.6);
+        y = flankRow === 0 ? 4.95 : 3.35;
+        z = flankRow === 0 ? 4.6 : 0.4;
+      } else if (waveNum > 1 && playerPos.z > -6) {
+        z = -8.2 + randRange(-0.6, 0.8);
+      }
+    } else if (level === 5) {
+      // Zenith: high orbital crescent & symmetric Regent throne escort
+      y = Math.max(3.45, 3.8 + (index % 3) * 0.65);
+      if (waveNum === 3) {
+        const escortSlots = [
+          new B.Vector3(-9.6, 4.5, 2.2),
+          new B.Vector3(-5.8, 3.55, 4.6),
+          new B.Vector3(0, 5.1, 7.0),
+          new B.Vector3(5.8, 3.55, 4.6),
+          new B.Vector3(9.6, 4.5, 2.2),
+        ];
+        if (index < escortSlots.length) return escortSlots[index].clone();
+      } else {
+        const arc = (t - 0.5) * Math.PI * (waveNum === 2 ? 1.15 : 0.92);
+        x = Math.sin(arc) * 10.4;
+        z = 1.6 + Math.cos(arc) * 6.8;
+        if (waveNum === 2 && index % 3 === 0 && playerPos.z > -6) z = -8.8;
+      }
+    }
 
     const dx = x - playerPos.x;
     const dz = z - playerPos.z;
@@ -804,130 +861,159 @@ export function createCombat(scene) {
     );
   }
 
+  function spawnDrone(type, anchor, playerPos, fireTimer, hpOverride = null) {
+    const boss = type === 'regent';
+    // Cap scaling at old Zenith (index 3) so Sectors 4 & 5 stay crisp rather than spongey.
+    const scaleLvl = Math.min(level, 3);
+    const base = ARCHETYPES[type];
+    const spec = boss
+      ? { ...base, boltSpeed: base.boltSpeed * (1 + 0.047 * scaleLvl) }
+      : {
+          ...base,
+          hp: hpOverride ?? (base.hp + Math.ceil(scaleLvl * 0.6)),
+          boltSpeed: base.boltSpeed * (1 + 0.047 * scaleLvl),
+          cooldownMin: base.cooldownMin - 0.1 * scaleLvl,
+          cooldownMax: base.cooldownMax - 0.13 * scaleLvl,
+          speed: base.speed * (1 + 0.085 * scaleLvl),
+        };
+    const id = nextId++;
+
+    const root = new B.TransformNode((boss ? "peri_drone_regent_" : "peri_drone_") + id, scene);
+    root.position.copyFrom(anchor);
+    root.scaling.setAll(0.28);
+
+    const hull = tplHull[type].createInstance("peri_hull_" + id);
+    configureNonInteractive(hull);
+    hull.parent = root;
+
+    // Dedicated per-drone visor/face mesh so each drone flashes & telegraphs independently
+    const visor = tplVisor[type].clone("peri_core_" + id);
+    configureNonInteractive(visor);
+    visor.setEnabled(true);
+    visor.material = spec.idleMat;
+    visor.parent = hull;
+
+    const ring = tplRing[type].createInstance("peri_ring_" + id);
+    configureNonInteractive(ring);
+    ring.parent = root;
+
+    // Upgraded 3D telegraph crosshair + forward aiming cone
+    const telegraph = tplTelegraph.clone("peri_tel_" + id);
+    configureNonInteractive(telegraph);
+    telegraph.setEnabled(false);
+    telegraph.parent = root;
+    telegraph.position.set(0, 0, spec.coreZ + 0.14);
+
+    const telCone = tplTelegraphCone.clone("peri_telcone_" + id);
+    configureNonInteractive(telCone);
+    telCone.setEnabled(false);
+    telCone.parent = root;
+    telCone.position.set(0, 0, spec.coreZ);
+
+    // Boss crown rings widened to orbit AROUND the sovereign hull cleanly (zero face clipping!)
+    const crowns = [];
+    if (boss) {
+      for (let j = 0; j < 3; j++) {
+        const crown = B.MeshBuilder.CreateTorus(
+          "peri_crown_" + id + "_" + j,
+          { diameter: 5.4 + j * 0.68, thickness: 0.095, tessellation: 44 },
+          scene
+        );
+        crown.material = j === 1 ? matCrownMid : matCrownOuter;
+        configureNonInteractive(crown);
+        crown.parent = root;
+        crown.position.z = -0.35;
+        crown.rotation.x = Math.PI * 0.5;
+        crown.rotation.y = (j - 1) * 0.55;
+        crowns.push(crown);
+      }
+    }
+
+    const lookTarget = new B.Vector3(playerPos.x, anchor.y - 0.2, playerPos.z);
+    root.lookAt(lookTarget);
+
+    drones.push({
+      id,
+      type,
+      spec,
+      hp: spec.hp,
+      maxHp: spec.hp,
+      root,
+      hull,
+      ring,
+      core: visor,
+      telegraph,
+      telCone,
+      crowns,
+      anchor,
+      vel: new B.Vector3(0, 0, 0),
+      knockVel: new B.Vector3(0, 0, 0),
+      phase: randRange(0, Math.PI * 2),
+      freqX: randRange(0.75, 1.18),
+      freqY: randRange(1.25, 1.85),
+      freqZ: randRange(0.55, 0.92),
+      age: 0,
+      ringAngle: randRange(0, Math.PI * 2),
+      ringSpeed: type === "striker" ? 5.2 : type === "warden" ? 1.8 : type === "regent" ? 1.45 : 2.7,
+      flashTimer: 0,
+      stunTimer: 0,
+      recoilZ: 0,
+      squash: 0,
+      flinchPitch: 0,
+      woundedRoll: 0,
+      smokeTimer: randRange(0.15, 0.45),
+      enraged: false,
+      fireTimer,
+      chargeTimer: 0,
+      charging: false,
+      burstRemaining: 0,
+      burstGap: 0,
+    });
+
+    spawnFxBurst(anchor, 0, 5, false);
+  }
+
   function spawnWave(waveNum, playerPos) {
     const plan = WAVE_PLANS[waveNum - 1];
     if (!plan) return;
+    const openingGrace = waveNum === 1 ? 2.55 : 1.15;
+    const seen = { scout: 0, striker: 0, warden: 0, regent: 0 };
 
     for (let i = 0; i < plan.length; i++) {
       const type = plan[i];
-      const boss = type === 'regent';
-      const base = ARCHETYPES[type];
-      const spec = boss
-        ? { ...base, boltSpeed: base.boltSpeed * (1 + 0.047 * level) }
-        : {
-            ...base,
-            hp: base.hp + Math.ceil(level * 0.6),
-            boltSpeed: base.boltSpeed * (1 + 0.047 * level),
-            cooldownMin: base.cooldownMin - 0.1 * level,
-            cooldownMax: base.cooldownMax - 0.13 * level,
-            speed: base.speed * (1 + 0.085 * level),
-          };
-      const anchor = computeWaveAnchor(i, plan.length, waveNum, playerPos);
-      if (level > 0) {
-        anchor.y = Math.max(3.3, anchor.y + 0.48 * level);
-        if (level === 1) anchor.x = clamp(anchor.x * 1.2, -11, 11);
-        if (level >= 2 && waveNum > 1 && i % 3 === 0 && playerPos.z > -6) anchor.z = -9;
-        if (boss) anchor.set(0, 5.1, 7);
-      }
-      const id = nextId++;
-
-      const root = new B.TransformNode((boss ? "peri_drone_regent_" : "peri_drone_") + id, scene);
-      root.position.copyFrom(anchor);
-      root.scaling.setAll(0.28);
-
-      const hull = tplHull[type].createInstance("peri_hull_" + id);
-      configureNonInteractive(hull);
-      hull.parent = root;
-
-      // Dedicated per-drone visor/face mesh so each drone flashes & telegraphs independently
-      const visor = tplVisor[type].clone("peri_core_" + id);
-      configureNonInteractive(visor);
-      visor.setEnabled(true);
-      visor.material = spec.idleMat;
-      visor.parent = hull;
-
-      const ring = tplRing[type].createInstance("peri_ring_" + id);
-      configureNonInteractive(ring);
-      ring.parent = root;
-
-      // Upgraded 3D telegraph crosshair + forward aiming cone
-      const telegraph = tplTelegraph.clone("peri_tel_" + id);
-      configureNonInteractive(telegraph);
-      telegraph.setEnabled(false);
-      telegraph.parent = root;
-      telegraph.position.set(0, 0, spec.coreZ + 0.14);
-
-      const telCone = tplTelegraphCone.clone("peri_telcone_" + id);
-      configureNonInteractive(telCone);
-      telCone.setEnabled(false);
-      telCone.parent = root;
-      telCone.position.set(0, 0, spec.coreZ);
-
-      // Boss crown rings widened to orbit AROUND the sovereign hull cleanly (zero face clipping!)
-      const crowns = [];
-      if (boss) {
-        for (let j = 0; j < 3; j++) {
-          const crown = B.MeshBuilder.CreateTorus(
-            "peri_crown_" + id + "_" + j,
-            { diameter: 5.4 + j * 0.68, thickness: 0.095, tessellation: 44 },
-            scene
-          );
-          crown.material = j === 1 ? matCrownMid : matCrownOuter;
-          configureNonInteractive(crown);
-          crown.parent = root;
-          crown.position.z = -0.35;
-          crown.rotation.x = Math.PI * 0.5;
-          crown.rotation.y = (j - 1) * 0.55;
-          crowns.push(crown);
-        }
-      }
-
-      const lookTarget = new B.Vector3(playerPos.x, anchor.y - 0.2, playerPos.z);
-      root.lookAt(lookTarget);
-
-      const openingGrace = waveNum === 1 ? 2.55 : 1.15;
+      const slot = seen[type]++;
+      const anchor = type === 'regent'
+        ? new B.Vector3(0, 5.1, 7.0)
+        : computeWaveAnchor(i, plan.length, waveNum, playerPos, type, slot);
       const fireTimer = openingGrace + i * 0.34 + randRange(0.05, 0.32);
-
-      drones.push({
-        id,
-        type,
-        spec,
-        hp: spec.hp,
-        maxHp: spec.hp,
-        root,
-        hull,
-        ring,
-        core: visor,
-        telegraph,
-        telCone,
-        crowns,
-        anchor,
-        vel: new B.Vector3(0, 0, 0),
-        knockVel: new B.Vector3(0, 0, 0),
-        phase: randRange(0, Math.PI * 2),
-        freqX: randRange(0.75, 1.18),
-        freqY: randRange(1.25, 1.85),
-        freqZ: randRange(0.55, 0.92),
-        age: 0,
-        ringAngle: randRange(0, Math.PI * 2),
-        ringSpeed: type === "striker" ? 5.2 : type === "warden" ? 1.8 : type === "regent" ? 1.45 : 2.7,
-        flashTimer: 0,
-        stunTimer: 0,
-        recoilZ: 0,
-        squash: 0,
-        flinchPitch: 0,
-        woundedRoll: 0,
-        smokeTimer: randRange(0.15, 0.45),
-        enraged: false,
-        fireTimer,
-        chargeTimer: 0,
-        charging: false,
-        burstRemaining: 0,
-        burstGap: 0,
-      });
-
-      spawnFxBurst(anchor, 0, 5, false);
+      spawnDrone(type, anchor, playerPos, fireTimer);
     }
+  }
+
+  // Regent summons light supply escorts so players can never deadlock on scarce ammo
+  // after clearing the opening escorts before finishing the boss.
+  function spawnBossReinforcements(types, playerPos) {
+    if (drones.length >= 8) return 0;
+    const allowed = types.slice(0, 8 - drones.length);
+    for (let i = 0; i < allowed.length; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      let x = side * randRange(7.4, 10.6);
+      let z = randRange(1.2, 6.8);
+      if (Math.hypot(x - playerPos.x, z - playerPos.z) < 7.5) {
+        z = playerPos.z > 0 ? -7.2 : 6.2;
+      }
+      const anchor = new B.Vector3(
+        clamp(x, BOUNDS.minX + 0.8, BOUNDS.maxX - 0.8),
+        randRange(3.45, 4.9),
+        clamp(z, BOUNDS.minZ + 1.0, BOUNDS.maxZ - 0.6)
+      );
+      const t = allowed[i];
+      // Lower HP on summoned resupply units keeps Kestrel ammo economy net-positive.
+      const resupplyHp = t === 'scout' ? 3 : 4;
+      spawnDrone(t, anchor, playerPos, 1.35 + i * 0.45, resupplyHp);
+      TOTAL_HOSTILES += 1;
+    }
+    return allowed.length;
   }
 
   function disposeDrone(d) {
@@ -956,6 +1042,7 @@ export function createCombat(scene) {
     matchTime = 0;
     waveDelayTimer = 0;
     globalFireGap = 0;
+    bossReinforceTimer = 0;
 
     while (drones.length > 0) disposeDrone(drones.pop());
     clearBolts();
@@ -964,7 +1051,7 @@ export function createCombat(scene) {
 
   let practice = false;
   function reset(training = false, sector = 0) {
-    level = sector;
+    level = Math.max(0, Math.min(routes.length - 1, Number.isInteger(sector) ? sector : 0));
     WAVE_PLANS = routes[level];
     TOTAL_HOSTILES = WAVE_PLANS.reduce((n, w) => n + w.length, 0);
     playerVel.setAll(0);
@@ -979,6 +1066,7 @@ export function createCombat(scene) {
     matchTime = 0;
     waveDelayTimer = 0;
     globalFireGap = 0;
+    bossReinforceTimer = 0;
     spawnWave(1, tmpPlayerFallback);
   }
 
@@ -1119,6 +1207,21 @@ export function createCombat(scene) {
         won = true;
         clearBolts();
       }
+    }
+
+    // Anti-deadlock Regent resupply loop: when the boss stands alone (zero escorts),
+    // summon a fresh escort pair after a short solo window so limited-ammo players
+    // always have enemies to kill for ammo/health drops (<= 8 simultaneous drones).
+    const livingBoss = !won && !practice ? drones.find(d => d.type === 'regent') : null;
+    if (livingBoss && drones.length === 1) {
+      bossReinforceTimer += step;
+      const delay = livingBoss.enraged ? 4.2 : 5.5;
+      if (bossReinforceTimer >= delay) {
+        bossReinforceTimer = 0;
+        spawnBossReinforcements(livingBoss.enraged ? ['scout', 'striker'] : ['scout', 'scout'], eye);
+      }
+    } else {
+      bossReinforceTimer = 0;
     }
 
     // Update active drones
@@ -1299,7 +1402,7 @@ export function createCombat(scene) {
           if (d.fireTimer <= 0 && globalFireGap <= 0 && matchTime >= 2.45) {
             d.charging = true;
             d.chargeTimer = spec.telegraphDur;
-            globalFireGap = wave === 3 ? 0.32 : 0.42;
+            globalFireGap = wave === 3 ? (Math.min(level, 3) >= 3 ? 0.30 : 0.32) : 0.42;
           }
         }
       } else {
@@ -1509,8 +1612,15 @@ export function createCombat(scene) {
       target.squash = target.type === "regent" ? 0.06 : 0.14;
       target.knockVel.addInPlace(dir.scale(target.type === "regent" ? 0.12 : 3.4));
       target.knockVel.y += 0.45;
-      // Dramatic Phase 2 Enrage transition on the Regent!
-      if (target.type === "regent" && !target.enraged && target.hp < 44) {
+      // Dramatic Phase 2 Enrage transition on the Regent (+ emergency supply escorts)!
+      if (!practice && target.type === "regent" && !target.enraged && target.hp < 44) {
+        target.enraged = true;
+        spawnFxBurst(center, 10, 18, true, true, 4);
+        if (drones.length <= 6) {
+          spawnBossReinforcements(['scout', 'striker'], prevPlayerPos || tmpPlayerFallback);
+          bossReinforceTimer = 0;
+        }
+      } else if (target.type === "regent" && !target.enraged && target.hp < 44) {
         target.enraged = true;
         spawnFxBurst(center, 10, 18, true, true, 4);
       }

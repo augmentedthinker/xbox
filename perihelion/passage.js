@@ -1,4 +1,4 @@
-import {kit,names,colors,buildRoom,obstacles} from './rooms.js?v=8'
+import {kit,names,colors,buildRoom,obstacles} from './rooms.js?v=9'
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
 function buildGate(scene,side){
  const {node,mat,box,merge,sign}=kit(scene)
@@ -48,7 +48,7 @@ function buildGate(scene,side){
 }
 export function route(scene,glass,details){
  const rear=buildGate(scene,-1),front=buildGate(scene,1)
- const rooms=[null,...[1,2,3].map(i=>buildRoom(scene,i))]
+ const rooms=[null,...names.slice(1).map((_,i)=>buildRoom(scene,i+1))]
  let level=0,phase='fight',time=0
  const exit=()=>level===0?rear:front
  function select(i){
@@ -57,8 +57,8 @@ export function route(scene,glass,details){
   details.setEnabled(i===0)
   rooms.slice(1).forEach((r,k)=>r.root.setEnabled(k+1===i))
   rear.set(0,false,i||1)
-  front.root.setEnabled(i===1||i===2)
-  front.set(0,false,Math.min(3,i+1))
+  front.root.setEnabled(i>0&&i<names.length-1)
+  front.set(0,false,Math.min(names.length-1,i+1))
  }
  function reset(i){select(i);phase='fight';time=0}
  reset(0)

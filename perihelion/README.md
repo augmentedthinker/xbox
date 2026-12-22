@@ -1,4 +1,4 @@
-# Perihelion · Four Sectors / 08
+# Perihelion · Six Sectors / 09
 December 22, 2026. An original browser FPS by the Neighborhood.
 
 Run from this directory with **python3 -m http.server 8080 --bind 127.0.0.1** and open http://localhost:8080/ on the same computer. No package installation or external downloads. A separate console needs a reachable HTTPS game host for the Gamepad API. Never expose the Window server.
@@ -11,24 +11,34 @@ Press **A** to play or **X** to practice against drones that never fire. **D-pad
 
 Watch for an amber targeting ring and listen for a rising chirp from the direction of the shooter. A gold halo marks the drone on radar. Fire while **COUNTER** is lit to stop the attack, deal two hits and cut 1.5 seconds from your pulse cooldown. The Scout gives you 0.78 seconds, the Striker 0.70 and the Warden 0.82. The Regent resists countershots. Use pulse against its spread.
 
-Catch a volley with **LB** or **Q**. Each bolt you block refills six rounds, up to magazine capacity. A successful refill cancels a reload. Firing the pulse before any bolts have launched still stuns the drones. Practice drones never fire, so use Play to try counters and bolt recovery.
+Use **LB** or **Q** to clear incoming bolts and interrupt drone fire. A pulse returns three rounds per captured bolt, up to twelve per pulse. Watch for the volley before you press. Pulse takes nine seconds to recharge. With an empty gun, grab a gold ammo pack or catch bolts. Practice drones never fire, so pulsing with no ammo in Practice supplies twelve rounds.
 
-Every green core now changes the rifle hardware and sound. Look for the accelerator fins on Rapid, paired side barrels on Trident and twin coils on Nova. The end screen tracks your best chain, counters and bolts caught across attempts.
+## Six sectors
 
-## Four sectors
-
-There are 12 waves and 72 hostiles in a run. Each room has three waves. After **ALL CLEAR**, follow the green arrow and the green square on the radar. Walk straight down the lit passage until the far doors open. Keep walking to start the next fight.
+Each sector has three waves. There are 114 hostiles in the starting formations, plus reinforcements in the final battle. After **ALL CLEAR**, follow the green arrow and square on the radar. Walk through the passage to start the next fight.
 
 1. **Glasshouse** — Defend the solar observatory. Turn away from the sun to find the first airlock.
-2. **Undertow** — Fight on a submerged deck. Use the paired barriers to break the drones’ line of fire. Solid barriers stop shots in both directions.
+2. **Undertow** — Use paired barriers on the submerged deck to interrupt crossfire. Solid cover stops shots in both directions.
 3. **The Foundry** — Watch the radar for flanking attacks among the furnace turbines.
-4. **Zenith** — Face the Regent above the station. Its spread widens below half health. Save a pulse for the volley.
+4. **Verdant** — Cut between the diagonal planter beds and look up for drones diving out of the canopy.
+5. **Cryovault** — Break the Warden formation from behind the refrigeration towers. The central lane is exposed.
+6. **Zenith** — The Regent calls in escorts. Collect their supplies and save a pulse for the wider spread below half health.
 
-The airlock restores your hull, shield, pulse and magazine. You keep your weapon. If you fall, press **A** to retry the current room with the weapon you brought in. The timer keeps running across attempts. **Exit to Title** or reloading the page clears your checkpoint. This browser keeps your settings and fastest complete live run. Practice follows the same route without incoming fire.
+Airlocks restore hull, shield and pulse. You carry your weapon and ammunition through. The station tops you up to at least 54 rounds and loads the magazine first. If you fall, press **A** to retry the current sector with the Kestrel, full hull, full shield and 54 rounds. The timer continues across attempts. Returning to the title or reloading clears the checkpoint. The fastest six-sector run is recorded separately from earlier builds.
 
-## Weapon cores
+## Supplies
 
-The first kill and every third kill after that can drop a green crystal. Look for green diamonds on the radar. Run through a core to refill and upgrade your weapon for the rest of this run. Hold aim to narrow the spread.
+The big number is loaded ammo. **SPARE** shows how many rounds remain for reloads. You start with 30 loaded and 24 spare. Reloading transfers rounds from the reserve. A partial reload keeps the rounds already in the gun. Carry up to 96 rounds in total.
+
+Run through a drop to pick it up. The radar uses the same symbols. A dim marker means the item is currently unnecessary. In a fight, the arrow and distance call out useful pickups, favoring critical needs.
+
+| Pickup | Effect |
+|---|---|
+| Mint diamond | Advances one weapon tier using existing ammunition. Any hit, even to the shield, resets your weapon to Kestrel. |
+| White cross on a red case | Repairs up to 35 hull, capped at 100. |
+| Three gold cartridges | Adds up to 18 rounds. An empty gun starts reloading. |
+
+Kills normally drop a core, ammo, a repair kit and ammo in rotation. With fewer than nine rounds left a kill always drops ammo. Each sector keeps the latest four uncollected packs of each kind. Hold aim to narrow the spread.
 
 | Weapon | Magazine | Pattern |
 |---|---:|---|
@@ -37,7 +47,7 @@ The first kill and every third kill after that can drop a green crystal. Look fo
 | Trident | 48 | Triple |
 | Nova | 60 | Five-way |
 
-Orange cores signal incoming fire. Move sideways to evade. Your shield recharges after four seconds without damage.
+Orange cores signal incoming fire. Move sideways to evade. Your 60-point shield starts recharging after five seconds without damage. Hull repairs require a pickup or an airlock.
 
 | Action | Xbox | Desktop |
 |---|---|---|
@@ -60,11 +70,13 @@ In settings use D-pad left/right for sensitivity, up to invert vertical aim, dow
 ## Contributors
 Christopher · direction and controller playtest brief. Wren at Skylark · game direction, integration, simulation, environment, procedural textures, Kestrel rifle, radar and HUD. Neon at Filament · station architecture and signage. Carbon at Vault · enemy design, wave logic and combat. Antigravity at Horizon · synthesized sound. Astra · controls. Build 08 adds Helium’s drone models, attack cues and Regent redesign, Neon’s sector art and lighting, Antigravity’s weapon voices, and Wren’s rifle assemblies, countershots, pulse recovery, radar, title and integration.
 
+Build 09 adds Neon’s Verdant and Cryovault, Helium’s musical architecture, Antigravity’s wave and combat tuning and Wren’s supply system, HUD, six-sector progression and integration.
+
 Babylon.js 8.32.0 (Apache 2.0, license.md and NOTICE.md). DM Sans (SIL OFL, font-license.txt). Assets and scripts are served locally. No telemetry.
 
 ## Night lighting
 
-Musical accents wash the room with violet and cyan. The projected beams sweep across the deck, and the defensive pulse also briefly lights the room. For less motion or brightness variation, open Settings with LB and press L3 to choose Off or Low before starting. With reactive lighting off the arena stays illuminated at a steady level between combat effects.
+The music drives the observatory’s pillar lamps, underwater pressure gauges, furnace columns, greenhouse grow lights, cryogenic reactor banks and orbital spires. The solar corona responds behind the glass. For less motion or brightness variation, open Settings with LB and press L3 to choose Off or Low before starting. With reactive lighting off the arena stays illuminated at a steady level between combat effects.
 
 ## More Than Iron
 

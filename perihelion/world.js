@@ -1,4 +1,4 @@
-import {armory} from './armory.js?v=8'
+import {armory} from './armory.js?v=9'
 const {MeshBuilder:M,Mesh,StandardMaterial,Color3:C,Vector3:V,Texture,TransformNode}=BABYLON
 export function build(scene,camera){
  const color=h=>C.FromHexString('#'+h)
@@ -183,6 +183,10 @@ export function build(scene,camera){
    hemi.diffuse.set(1,.53,.23);bounce.diffuse.set(1,.27,.04);sun.diffuse.set(1,.37,.16)
   }
   if(zone===3){
+   hemi.diffuse.set(.57,1,.75);bounce.diffuse.set(.19,.93,.46);sun.diffuse.set(1,.81,.39)
+  }else if(zone===4){
+   hemi.diffuse.set(.5,.77,1);bounce.diffuse.set(.28,.57,1);sun.diffuse.set(.8,.89,1)
+  }else if(zone===5){
    hemi.diffuse.set(.73,.67,1);bounce.diffuse.set(.52,.25,1);sun.diffuse.set(1,.78,.5)
   }
   if(kick===1)jet.rotation.z=Math.random()*Math.PI

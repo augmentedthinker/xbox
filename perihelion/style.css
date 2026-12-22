@@ -118,3 +118,27 @@ footer button{padding:.8em 0;color:#d8e4f1}
  #go,#training{min-width:13em}
  #options p{line-height:1.55}
 }
+#ammo{min-width:12vw}
+#reserve{font-size:.92em;letter-spacing:.08em;color:#ffd472;white-space:nowrap}
+#ammo.low{border-color:#ff6740}
+.low #rounds,.wounded #life{color:#ff8561}
+#supply,#pickup{left:50%;transform:translateX(-50%);white-space:nowrap;background:#031122dc;border-bottom:2px solid currentColor;padding:.36em .72em;font-size:.96em}
+#supply{bottom:26%}
+#pickup:empty{display:none}
+#feed{top:61%;font-size:.91em;color:#ffdf95;white-space:nowrap}
+#reloadBar{top:64%}
+#legend{display:flex;gap:2em;margin-top:2em;letter-spacing:.095em}
+#legend span:first-child{color:#49ffc5}
+#legend span:nth-child(2){color:#ff637f}
+#legend span:last-child{color:#ffca54}
+@media(max-aspect-ratio:5/4){
+ #supply{bottom:29%}
+ #reserve{display:block}
+ #legend{gap:.9em}
+}
+#supply{bottom:17%}
+#supply,#pickup{font-size:.95em;letter-spacing:.07em}
+#feed{top:60%;padding:.18em .48em}
+#feed:not(:empty){background:#060c19c9}
+#ammo.low #reserve{color:#ff9975}
+@media(max-aspect-ratio:5/4){#supply{bottom:24%}#feed{font-size:.88em}}

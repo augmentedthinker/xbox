@@ -35,6 +35,8 @@ const SOUND_NAMES = new Set([
   'rapid',
   'trident',
   'nova',
+  'ammo',
+  'repair',
   'charge',
   'hit',
   'kill',
@@ -1607,9 +1609,25 @@ export function createAudio() {
       });
     },
 
-    upgrade(pan) {
+    ammo(pan) {
+      const out = makeVoiceOut(pan, .07);
+      const start = ctx.currentTime;
+      for (let i=0; i<3; i++) {
+        playTone(out, { type:'triangle', start:start+.052*i, dur:.103, freq:660+i*220,
+          endFreq:550+i*220, gain:.33, attack:.002, hold:.012 });
+      }
+    },
+    repair(pan) {
+      const out = makeVoiceOut(pan, .2);
+      const start = ctx.currentTime;
+      for (const [i,freq] of [392,587.33,783.99].entries()) {
+        playTone(out, { type:'sine', start:start+.095*i, dur:.28, freq,
+          endFreq:freq, gain:.38, attack:.012, hold:.06 });
+      }
+    },
+    upgrade(pan, tier) {
       const now = ctx.currentTime;
-      activeTier = Math.min(3, activeTier + 1);
+      activeTier = clampTier(tier, Math.min(3, activeTier + 1));
       const out = makeVoiceOut(pan, 0.30);
 
       // Magnetic core absorption thump + tier-escalating crystalline power-up chord
@@ -1805,6 +1823,7 @@ export function createAudio() {
         return;
       }
 
+      if (name === 'upgrade') return synth.upgrade(clamp(pan,-1,1),tierOrChain);
       if (name === 'kill') return synth.kill(clamp(pan, -1, 1), tierOrChain);
       const fn = synth[name];
       if (fn) fn(clamp(pan, -1, 1));

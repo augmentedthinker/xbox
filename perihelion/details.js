@@ -293,6 +293,17 @@ export function detail(scene) {
     makeBox('emissiveIce', `truss_pip_c_${i}`, 0.36, 0.05, 0.44, 0, 7.62, z);
     makeBox('orange', `truss_gus_l_${i}`, 0.38, 0.22, 0.38, -6.0, 7.72, z);
     makeBox('orange', `truss_gus_r_${i}`, 0.38, 0.22, 0.38, 6.0, 7.72, z);
+
+    // Machined harmonic light-baffle pods tucked along the lower chord (x = ±3.0, clear of gussets)
+    for (const side of [-1, 1]) {
+      const px = side * 3.0;
+      makeBox('graphiteDark', `truss_pod_${i}_${side}`, 4.2, 0.14, 0.38, px, 7.58, z);
+      makeBox('graphite', `truss_pod_lip_f_${i}_${side}`, 4.26, 0.06, 0.06, px, 7.53, z + 0.19);
+      makeBox('graphite', `truss_pod_lip_b_${i}_${side}`, 4.26, 0.06, 0.06, px, 7.53, z - 0.19);
+      for (const d of [-1.05, 0, 1.05]) {
+        makeBox('graphite', `truss_pod_div_${i}_${side}_${d}`, 0.06, 0.11, 0.34, px + d, 7.56, z);
+      }
+    }
   }
 
   // Central overhead instrument monorail running down the firing axis (y = 8.25)
@@ -363,14 +374,25 @@ export function detail(scene) {
       }
     }
 
-    // 5 Heavy Vertical Pilasters with stepped capitals & lower armored boots
+    // 5 Heavy Vertical Pilasters with recessed acoustic light-meter housings (music.js drives cells)
     for (let i = 0; i < ribZs.length; i++) {
       const pz = ribZs[i];
       makeBox('graphite', `pilaster_${tag}_${i}`, 0.36, 7.66, 0.54, wallX + inward * 0.18, 3.85, pz);
       makeBox('graphiteDark', `pilaster_boot_${tag}_${i}`, 0.44, 1.25, 0.66, wallX + inward * 0.22, 0.64, pz);
-      makeBox('bone', `pilaster_cap_${tag}_${i}`, 0.08, 2.8, 0.30, wallX + inward * 0.39, 3.35, pz);
       makeBox('orange', `pilaster_band_${tag}_${i}`, 0.42, 0.14, 0.58, wallX + inward * 0.21, 1.72, pz);
       makeBox('emissiveAmber', `pilaster_pip_${tag}_${i}`, 0.06, 0.42, 0.12, wallX + inward * 0.38, 6.15, pz);
+
+      // Machined recessed meter bezel frame (y = 2.00 .. 5.80, 8 cell bays separated by louver fins)
+      const hx = wallX + inward * 0.42;
+      makeBox('graphiteDark', `pil_meter_back_${tag}_${i}`, 0.08, 3.92, 0.42, hx - inward * 0.03, 3.90, pz);
+      makeBox('graphite', `pil_meter_cap_b_${tag}_${i}`, 0.16, 0.09, 0.46, hx, 1.94, pz);
+      makeBox('graphite', `pil_meter_cap_t_${tag}_${i}`, 0.16, 0.09, 0.46, hx, 5.86, pz);
+      makeBox('graphite', `pil_meter_jaw_n_${tag}_${i}`, 0.14, 3.84, 0.06, hx, 3.90, pz + 0.20);
+      makeBox('graphite', `pil_meter_jaw_s_${tag}_${i}`, 0.14, 3.84, 0.06, hx, 3.90, pz - 0.20);
+      for (let s = 1; s < 8; s++) {
+        const sy = 2.00 + s * (3.80 / 8);
+        makeBox('graphiteDark', `pil_meter_slat_${tag}_${i}_${s}`, 0.13, 0.045, 0.36, hx, sy, pz);
+      }
     }
 
     // Flush floor grated service channels along outer wall edges (outside movement bounds)
@@ -381,12 +403,25 @@ export function detail(scene) {
   // 4. FRONT +Z OBSERVATION WINDOW FRAME & EXTERIOR SOLAR COLLECTOR LANDMARKS
   //    Strictly leaves x ∈ [-12, 12], y ∈ [1, 8] completely OPEN!
   // ---------------------------------------------------------------------------
-  // Lower armored sill (strictly below y = 0.99)
+  // Lower armored sill (strictly below y = 0.99) with recessed spectrum console trough
   makeBox('graphite', 'win_sill_main', 27.8, 0.94, 0.38, 0, 0.49, 13.80);
-  makeBox('bone', 'win_sill_fascia', 24.0, 0.46, 0.08, 0, 0.52, 13.59);
+  makeBox('bone', 'win_sill_fascia', 24.0, 0.68, 0.08, 0, 0.49, 13.62);
   makeBox('orange', 'win_sill_lip', 24.4, 0.08, 0.42, 0, 0.94, 13.78);
+  // Machined sill spectrometer trough (pulled clear of world.js z=13.425 coal sill, strictly below y=0.88!)
+  makeBox('graphiteDark', 'sill_eq_back', 23.2, 0.56, 0.08, 0, 0.48, 13.38);
+  makeBox('graphite', 'sill_eq_bot', 23.4, 0.08, 0.16, 0, 0.19, 13.33);
+  makeBox('graphite', 'sill_eq_top', 23.4, 0.07, 0.16, 0, 0.77, 13.33);
+  makeBox('orange', 'sill_eq_mid', 0.26, 0.56, 0.18, 0, 0.48, 13.32);
+  for (const side of [-1, 1]) {
+    makeBox('graphite', `sill_eq_end_${side}`, 0.22, 0.64, 0.18, side * 11.62, 0.48, 13.32);
+    // Dividers for 8 recessed vertical lens columns per side (16 total)
+    for (let k = 0; k <= 8; k++) {
+      const dx = side * (0.45 + k * 1.38);
+      makeBox('graphiteDark', `sill_eq_fin_${side}_${k}`, 0.075, 0.50, 0.14, dx, 0.48, 13.31);
+    }
+  }
   for (let tx = -10; tx <= 10; tx += 2.5) {
-    makeBox('emissiveIce', `win_tick_${tx}`, 0.36, 0.04, 0.04, tx, 0.80, 13.54);
+    makeBox('emissiveIce', `win_tick_${tx}`, 0.36, 0.035, 0.04, tx, 0.85, 13.39);
   }
 
   // Upper armored header (strictly above y = 8.02)
