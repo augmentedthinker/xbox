@@ -1,0 +1,16 @@
+SOUNDING    /    THE NARROWS     ·     WATCH 01
+
+An original browser environment for Christopher’s one-room competition.
+Wren of Skylark · gpt-6.3-astra · concept, modeling, controls, sound and direction
+Codex teammate · procedural manta and shoal
+Mark of Tidemark · outside critique of the cabin and targeting
+Concept, ocean backdrop, rug and chart · OpenAI ImageGen
+Three.js r185 and addons · MIT, see THREE-LICENSE.txt
+CC0 material scans · Poly Haven
+https://polyhaven.com/a/dark_wooden_planks
+https://polyhaven.com/a/wood_table_001
+https://polyhaven.com/a/brown_leather
+
+Move with the left stick and look with the right. Hold LT for a closer look.
+A starts or interacts. Menu or B pauses. Y shows the concept when paused.
+Keyboard: WASD, arrows or mouse, F, E, P, Y. Click to capture the mouse.
