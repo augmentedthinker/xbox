@@ -1,0 +1,1399 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Bellbreak • Team Wren</title>
+<style>*{margin:0}body{background:#100d19;display:grid;place-items:center;height:100dvh;overflow:hidden}canvas{width:min(100vw,177.77778dvh);aspect-ratio:16/9;touch-action:none;cursor:pointer}</style>
+<canvas width=1280 height=720 aria-label="Bellbreak. Enter to select, arrows or WASD to navigate. Choose Move List for controls."></canvas>
+<script>
+(() => {
+  'use strict';
+
+  const keyboard = [
+    {
+      left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'],
+      punch: ['KeyF'], kick: ['KeyG'], heavy: ['KeyR'], special: ['KeyT'],
+      guard: ['ShiftLeft', 'ShiftRight'], super: ['KeyE'],
+      start: ['Enter'], back: ['Escape'],
+    },
+    {
+      left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'],
+      punch: ['KeyJ'], kick: ['KeyK'], heavy: ['KeyI'], special: ['KeyO'],
+      guard: ['Space'], super: ['KeyU'],
+    },
+  ];
+  const buttons = {
+    left: 14, right: 15, up: 12, down: 13,
+    punch: 2, kick: 0, heavy: 3, special: 1,
+    guard: 4, super: 5, start: 9, back: 8,
+  };
+
+  const boundKeys = new Set(keyboard.flatMap(mapping => Object.values(mapping).flat()));
+  const heldKeys = new Set();
+  const slots = [null, null];
+  const deadZone = 0.35;
+
+  window.addEventListener('keydown', event => {
+    if (!boundKeys.has(event.code) || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    heldKeys.add(event.code);
+  }, { passive: false });
+
+  window.addEventListener('keyup', event => {
+    heldKeys.delete(event.code);
+  });
+
+  window.addEventListener('blur', () => heldKeys.clear());
+  document.addEventListener('visibilitychange', () => heldKeys.clear());
+
+  function readGamepads() {
+    try {
+      return Array.from(navigator.getGamepads?.() ?? [])
+        .filter(pad => pad?.connected && pad.mapping === 'standard');
+    } catch {
+      return [];
+    }
+  }
+
+  window.readPads = () => {
+    const active = !document.hidden && document.hasFocus();
+    const pads = readGamepads();
+
+    // Keep a remaining controller in its player slot when the other disconnects.
+    for (let player = 0; player < slots.length; player++) {
+      if (!pads.some(pad => pad.index === slots[player])) slots[player] = null;
+    }
+    for (const pad of pads) {
+      const freeSlot = slots.indexOf(null);
+      if (freeSlot === -1) break;
+      if (!slots.includes(pad.index)) slots[freeSlot] = pad.index;
+    }
+
+    return slots.map((index, player) => {
+      const pad = pads.find(candidate => candidate.index === index);
+      const result = { connected: Boolean(pad) };
+
+      for (const [action, buttonIndex] of Object.entries(buttons)) {
+        const keyDown = keyboard[player][action]?.some(code => heldKeys.has(code));
+        result[action] = active && Boolean(keyDown || pad?.buttons[buttonIndex]?.pressed);
+      }
+
+      if (active && pad) {
+        const [horizontal, vertical] = pad.axes;
+        result.left ||= horizontal < -deadZone;
+        result.right ||= horizontal > deadZone;
+        result.up ||= vertical < -deadZone;
+        result.down ||= vertical > deadZone;
+      }
+
+      return result;
+    });
+  };
+})();
+// Bellbreak — sunset above the bell foundry. Coordinates are in arena space.
+(() => {
+  'use strict';
+  const width = 1280;
+  const floor = 584;
+  let plate;
+
+  function printPlate() {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = 720;
+    const g = canvas.getContext('2d');
+    let seed = 38061;
+    const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+
+    function shape(color, draw) {
+      g.fillStyle = color;
+      g.beginPath();
+      draw();
+      g.closePath();
+      g.fill();
+    }
+    function line(color, x, y, dx, dy, weight = 1) {
+      g.strokeStyle = color;
+      g.lineWidth = weight;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + dx, y + dy);
+      g.stroke();
+    }
+
+    const sky = g.createLinearGradient(0, 0, 0, 540);
+    sky.addColorStop(0, '#9c302f');
+    sky.addColorStop(.42, '#e66442');
+    sky.addColorStop(1, '#f6b575');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, width, 720);
+    shape('#ffdfa1', () => g.arc(640, 224, 153, 0, Math.PI * 2));
+
+    // Thin bands of mist taper like horizontal cuts made with a gouge.
+    for (const [x,y,w] of [[45,122,290],[236,139,180],[414,196,202],
+      [550,211,75],[830,130,306],[1052,153,175],[7,284,252],[734,270,330]]) {
+      shape('#f5b17c', () => {
+        g.moveTo(x,y); g.quadraticCurveTo(x+w*.45,y-4,x+w*.56,y-7);
+        g.quadraticCurveTo(x+w*.63,y-10,x+w*.71,y-4);
+        g.lineTo(x+w,y-2); g.quadraticCurveTo(x+w*.54,y+3,x,y);
+      });
+      line('#f4ac73',x+w*.18,y+6,w*.48,-1);
+    }
+
+    function ridge(profile, color, hatch, roughness) {
+      const points = [];
+      for (let i=1; i<profile.length; i++) {
+        const [x,y] = profile[i-1], [end,bottom] = profile[i];
+        for (let j=x; j<end; j+=6) {
+          points.push([j,y+(bottom-y)*(j-x)/(end-x)+random()*roughness]);
+        }
+      }
+      points.push(profile[profile.length-1]);
+      shape(color, () => {
+        g.moveTo(-8,600);
+        for (const [x,y] of points) g.lineTo(x,y);
+        g.lineTo(1290,600);
+      });
+      for (const [x,y] of points) {
+        if (random()>.52) continue;
+        const length=8+random()*24;
+        line(hatch,x,y+5,-length*.9,length);
+        if(random()>.6) line(hatch,x-3,y+9,-length*.55,length*.6);
+      }
+    }
+    ridge([[-8,362],[110,282],[178,313],[318,226],[415,315],[515,293],
+      [610,361],[792,248],[858,274],[924,224],[1042,315],[1190,247],[1290,304]],
+      '#cd806a','#dc9173',3);
+    ridge([[-8,340],[109,365],[179,332],[268,378],[350,348],[478,419],
+      [600,386],[732,418],[849,348],[923,372],[1055,290],[1110,321],[1218,267],[1290,292]],
+      '#a66c66','#be7d6a',5);
+
+    function pagoda(x, base, scale, ink, highlight, tiers) {
+      g.save();
+      g.translate(x,base); g.scale(scale,scale);
+      for(let n=0;n<tiers;n++) {
+        const y=-n*42, w=92-n*15;
+        g.fillStyle=ink;
+        g.fillRect(-w*.47,y-38,w*.94,43);
+        for(let k=-2;k<=2;k++) {
+          g.fillStyle=highlight;
+          g.fillRect(k*w*.155-2,y-23,4,12);
+        }
+        shape(ink,()=>{
+          g.moveTo(-w,y-43); g.quadraticCurveTo(-w*.75,y-37,-w*.22,y-67);
+          g.lineTo(w*.22,y-67); g.quadraticCurveTo(w*.73,y-37,w,y-43);
+          g.lineTo(w*.91,y-34); g.quadraticCurveTo(0,y-24,-w*.91,y-34);
+        });
+        for(let k=-8;k<=8;k++) {
+          const a=k/9;
+          line(highlight,a*w*.41,y-58+Math.abs(a)*7,a*w*.44,17-Math.abs(a)*4);
+        }
+      }
+      const top=-(tiers-1)*42-64;
+      line(ink,0,top,0,-42,2.5);
+      for(let i=0;i<6;i++) {
+        const r=7-i*.8;
+        g.fillStyle=ink; g.fillRect(-r,top-5-i*5,r*2,2);
+      }
+      g.restore();
+    }
+    pagoda(204,439,.72,'#815b59','#aa7463',3);
+    pagoda(1092,465,1.08,'#684e50','#96675b',4);
+    ridge([[-8,379],[66,369],[153,415],[225,405],[349,455],[470,474],
+      [611,457],[710,489],[836,464],[988,438],[1090,453],[1200,398],[1290,413]],
+      '#815c5a','#906862',5);
+
+    // Broken cypress profiles anchor the nearer slopes at either edge.
+    for(let i=0;i<240;i++) {
+      const x=random()*width;
+      const valley=Math.sin(Math.PI*x/width);
+      const y=462+valley*73+19*Math.sin(x*.018);
+      const h=8+random()*21;
+      shape('#604e50',()=>{
+        g.moveTo(x,y-h); g.lineTo(x+2,y-h*.61); g.lineTo(x+1,y-h*.65);
+        g.lineTo(x+5,y-h*.28); g.lineTo(x+3,y-h*.32);
+        g.lineTo(x+h*.26,y); g.lineTo(x-h*.28,y+1); g.lineTo(x-2,y-h*.47);
+      });
+      g.fillStyle='#604e50'; g.fillRect(x-2,y-1,5,585-y);
+    }
+    ridge([[-8,447],[97,451],[231,494],[338,498],[487,540],[613,531],[739,554],
+      [924,511],[1031,526],[1156,481],[1290,473]], '#54494a','#685452',3);
+
+    // The walkable ridge cap has a bright, continuous lip at exactly foot level.
+    g.fillStyle='#292a34'; g.fillRect(0,floor,width,136);
+    g.fillStyle='#df9865'; g.fillRect(0,floor,width,3);
+    g.fillStyle='#83635a'; g.fillRect(0,floor+3,width,5);
+    for(let x=-20;x<width;x+=32) {
+      line('#443c42',x,587,-4,5,2);
+      line('#8a685d',x,595,22,0,2);
+    }
+    // Interlocking ceramic courses fan out from a vanishing point above the roof.
+    for(let row=0;row<4;row++) {
+      const y=[598,619,645,678][row], depth=[21,26,33,42][row];
+      const pitch=23+(y-598)*.095;
+      for(let j=-39;j<=39;j++) {
+        const x=640+(j+row%2*.5)*pitch;
+        const skew=(x-640)*depth/245;
+        const shade=random()>.55?'#41404a':'#3d3c46';
+        shape(shade,()=>{
+          g.moveTo(x-pitch*.43,y); g.lineTo(x+pitch*.42,y);
+          g.lineTo(x+skew+pitch*.47,y+depth-4);
+          g.quadraticCurveTo(x+skew,y+depth+2,x+skew-pitch*.46,y+depth-4);
+        });
+        line('#6a5956',x-pitch*.33,y+1,skew-1,depth-6,1.5);
+        line('#514952',x+pitch*.23,y+2,skew+1,depth-8,1);
+      }
+    }
+
+    // Paper fibers throughout the static print. Draw once, never on the hot path.
+    for(let i=0;i<21500;i++) {
+      const x=random()*width, y=random()*720;
+      g.fillStyle=i%3?'rgba(64,34,37,.085)':'rgba(255,234,192,.17)';
+      g.fillRect(x,y,.8+random()*3,.6+random()*.8);
+    }
+    return canvas;
+  }
+
+  window.paintStage = function paintStage(ctx, t = 0) {
+    if (!plate) plate = printPlate();
+    ctx.drawImage(plate,0,0);
+    ctx.save();
+    for(let i=0;i<20;i++) {
+      const drift=t*(5+i%5);
+      const x=((i*253+drift+Math.sin(t*.35+i)*8)%1352+1352)%1352-36;
+      const y=555-((i*71+t*(10+i%7))%290);
+      ctx.fillStyle=i%3?'rgba(255,210,138,.65)':'rgba(248,143,90,.8)';
+      ctx.beginPath();
+      ctx.moveTo(x-2,y+1); ctx.lineTo(x+2,y-3);
+      ctx.lineTo(x+1,y+1); ctx.lineTo(x-1,y+2); ctx.fill();
+    }
+    ctx.restore();
+  };
+})();
+/*
+ * BELLBREAK — CPU Opponent Brain (cpu.js)
+ * Team Wren · Systems & Combat AI by Carbon (Vault)
+ *
+ * Contract:
+ *   window.cpuInput(me, foe, difficulty, tick) -> {
+ *     left, right, up, down,
+ *     punch, kick, heavy, special, guard, super
+ *   }
+ *
+ * Frame & Range Reference (60Hz, Arena x = 70..1210):
+ *   punch:   reach 125, startup  5f
+ *   kick:    reach 175, startup 10f
+ *   heavy:   reach 155, startup 16f
+ *   special: projectile, startup 18f
+ *   super:   reach 310, startup 10f (requires me.meter >= 100)
+ *   guard:   hold to block
+ */
+(function () {
+  'use strict';
+
+  var ARENA_MIN = 70;
+  var ARENA_MAX = 1210;
+  var CORNER_MARGIN = 125;
+
+  var REACH_PUNCH = 125;
+  var REACH_HEAVY = 155;
+  var REACH_KICK = 175;
+  var REACH_SUPER = 310;
+
+  // Tuning profiles for difficulty 0 (Apprentice), 1 (Challenger), 2 (Master)
+  var PROFILES = [
+    {
+      reactMin: 15,
+      reactMax: 22,
+      thinkMin: 18,
+      thinkMax: 34,
+      blockRate: 0.42,
+      projReactRate: 0.52,
+      antiAirRate: 0.28,
+      punishRate: 0.34,
+      comboRate: 0.18,
+      superRate: 0.36,
+      whiffCommitRate: 0.30,
+      projCooldown: 165,
+      jumpCooldown: 95,
+      hesitateChance: 0.28
+    },
+    {
+      reactMin: 9,
+      reactMax: 14,
+      thinkMin: 11,
+      thinkMax: 22,
+      blockRate: 0.66,
+      projReactRate: 0.80,
+      antiAirRate: 0.60,
+      punishRate: 0.68,
+      comboRate: 0.55,
+      superRate: 0.68,
+      whiffCommitRate: 0.20,
+      projCooldown: 120,
+      jumpCooldown: 68,
+      hesitateChance: 0.14
+    },
+    {
+      reactMin: 6,
+      reactMax: 9,
+      thinkMin: 7,
+      thinkMax: 15,
+      blockRate: 0.85,
+      projReactRate: 0.94,
+      antiAirRate: 0.82,
+      punishRate: 0.88,
+      comboRate: 0.82,
+      superRate: 0.88,
+      whiffCommitRate: 0.10,
+      projCooldown: 92,
+      jumpCooldown: 52,
+      hesitateChance: 0.05
+    }
+  ];
+
+  // Two independent fighter brains so CPU-vs-CPU attract mode or side swaps never collide
+  var brains = [createBrain(0), createBrain(1)];
+  var objMap = typeof WeakMap === 'function' ? new WeakMap() : null;
+  var nextObjSlot = 0;
+
+  function createBrain(id) {
+    var b = { id: id };
+    resetBrain(b, 0, 1 + id * 7919);
+    return b;
+  }
+
+  function resetBrain(b, tick, seedBoost) {
+    b.lastTick = tick;
+    b.seed = ((b.seed || 0x9e3779b9) ^ ((tick + 1) * 0x85ebca6b) ^ (seedBoost || 0x27d4eb2d)) >>> 0;
+    if (b.seed === 0) b.seed = 0x6d2b79f5;
+
+    b.prevMeX = null;
+    b.prevMeY = 0;
+    b.prevMeHp = 100;
+    b.prevMeAction = 'idle';
+
+    b.prevFoeX = null;
+    b.prevFoeY = 0;
+    b.prevFoeAction = 'idle';
+    b.prevFoeAge = 0;
+
+    // Delayed perception state (prevents zero-frame input reading)
+    b.seenFoeAction = 'idle';
+    b.seenFoeSinceTick = -999;
+    b.reactDelay = 12;
+    b.reactedCastId = -1;
+    b.currentCastId = 0;
+
+    // Two-slot virtual projectile tracker (tracks fireballs in flight after foe returns to idle)
+    b.projs = [
+      { active: false, spawnTick: -999, originX: 0, dir: 1, id: -1, handledId: -1 },
+      { active: false, spawnTick: -999, originX: 0, dir: 1, id: -1, handledId: -1 }
+    ];
+    b.projSlot = 0;
+    b.projSeq = 0;
+    b.lastFoeSpecialCastId = -1;
+    b.recentFoeSpecials = 0;
+    b.lastSpecialSeenTick = -999;
+
+    // Intent & movement timers
+    b.stance = 'footsies'; // 'approach' | 'footsies' | 'retreat' | 'pressure' | 'hesitate' | 'zone'
+    b.stanceUntil = 0;
+    b.guardUntil = -1;
+    b.jumpPulseUntil = -1;
+    b.jumpDir = 0; // -1 back, 0 neutral, 1 forward
+    b.airAttackDone = false;
+    b.crouchUntil = -1;
+
+    // Attack pulse state (works cleanly with both edge-detected and level-detected engines)
+    b.attackBtn = null;
+    b.attackPulseUntil = -1;
+    b.attackLockoutUntil = -1;
+    b.queuedFollowup = null;
+    b.queuedFollowupUntil = -1;
+
+    // Cooldowns so CPU plays with arcade rhythm instead of spamming
+    b.nextSpecialTick = 0;
+    b.nextJumpTick = 20;
+    b.nextHeavyTick = 0;
+    b.postHitGuardUntil = -1;
+  }
+
+  function rand(b) {
+    var x = b.seed >>> 0;
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    b.seed = (x >>> 0) || 0x13579bdf;
+    return (b.seed >>> 0) / 4294967296;
+  }
+
+  function randInt(b, lo, hi) {
+    if (hi <= lo) return lo;
+    return lo + Math.floor(rand(b) * (hi - lo + 1));
+  }
+
+  function emptyInput() {
+    return {
+      left: false,
+      right: false,
+      up: false,
+      down: false,
+      punch: false,
+      kick: false,
+      heavy: false,
+      special: false,
+      guard: false,
+      super: false
+    };
+  }
+
+  function normalizeDifficulty(d) {
+    if (typeof d === 'string') {
+      var s = d.toLowerCase();
+      if (s === 'easy' || s === '0') return 0;
+      if (s === 'hard' || s === 'master' || s === '2') return 2;
+      return 1;
+    }
+    var n = Number(d);
+    if (!isFinite(n)) return 1;
+    if (n <= 0) return 0;
+    if (n >= 2) return 2;
+    return 1;
+  }
+
+  function pickBrain(me, foe) {
+    if (objMap && me && typeof me === 'object') {
+      var assigned = objMap.get(me);
+      if (assigned !== undefined) return brains[assigned];
+      var foeSlot = (foe && typeof foe === 'object') ? objMap.get(foe) : undefined;
+      var slot = foeSlot !== undefined ? (1 - foeSlot) : (nextObjSlot++ & 1);
+      objMap.set(me, slot);
+      return brains[slot];
+    }
+    var k = (me && (me.kind === 0 || me.kind === 1)) ? me.kind : 0;
+    if (foe && foe.kind === k && me && typeof me.x === 'number' && typeof foe.x === 'number') {
+      var d0 = brains[0].prevMeX !== null ? Math.abs(brains[0].prevMeX - me.x) : 0;
+      var d1 = brains[1].prevMeX !== null ? Math.abs(brains[1].prevMeX - me.x) : 999;
+      return d0 <= d1 ? brains[0] : brains[1];
+    }
+    return brains[k & 1];
+  }
+
+  function isAttackAction(act) {
+    return act === 'punch' || act === 'kick' || act === 'heavy' || act === 'special' || act === 'super';
+  }
+
+  function isActionableGround(act, y) {
+    return y <= 2 && (act === 'idle' || act === 'walk' || act === 'guard');
+  }
+
+  function triggerAttack(b, btn, tick, cooldownExtra) {
+    b.attackBtn = btn;
+    b.attackPulseUntil = tick + 1; // 2-frame clean pulse (tick & tick+1)
+    b.attackLockoutUntil = tick + 4 + (cooldownExtra || 0);
+    b.guardUntil = -1;
+    b.crouchUntil = -1;
+  }
+
+  function startJump(b, out, dir, facing, tick, cooldown) {
+    b.jumpDir = dir;
+    b.jumpPulseUntil = tick + 1;
+    b.nextJumpTick = tick + cooldown;
+    b.guardUntil = -1;
+    b.crouchUntil = -1;
+    out.up = true;
+    applyMoveDir(out, dir, facing);
+  }
+
+  function applyMoveDir(out, dir, facingDir) {
+    if (dir === 0) return;
+    var worldDir = dir * facingDir;
+    if (worldDir < 0) {
+      out.left = true;
+      out.right = false;
+    } else if (worldDir > 0) {
+      out.right = true;
+      out.left = false;
+    }
+  }
+
+  function cpuInput(me, foe, difficulty, tick) {
+    var out = emptyInput();
+    if (!me || !foe || typeof me !== 'object' || typeof foe !== 'object') {
+      return out;
+    }
+
+    var diff = normalizeDifficulty(difficulty);
+    var prof = PROFILES[diff];
+    var t = (typeof tick === 'number' && isFinite(tick)) ? Math.floor(tick) : 0;
+
+    var meX = typeof me.x === 'number' && isFinite(me.x) ? me.x : 320;
+    var meY = typeof me.y === 'number' && isFinite(me.y) ? Math.max(0, me.y) : 0;
+    var meHp = typeof me.hp === 'number' && isFinite(me.hp) ? me.hp : 100;
+    var meMeter = typeof me.meter === 'number' && isFinite(me.meter) ? me.meter : 0;
+    var meAction = typeof me.action === 'string' ? me.action : 'idle';
+    var meAge = typeof me.age === 'number' && isFinite(me.age) ? me.age : 0;
+    var meKind = me.kind === 1 ? 1 : 0;
+
+    var foeX = typeof foe.x === 'number' && isFinite(foe.x) ? foe.x : 960;
+    var foeY = typeof foe.y === 'number' && isFinite(foe.y) ? Math.max(0, foe.y) : 0;
+    var foeHp = typeof foe.hp === 'number' && isFinite(foe.hp) ? foe.hp : 100;
+    var foeMeter = typeof foe.meter === 'number' && isFinite(foe.meter) ? foe.meter : 0;
+    var foeAction = typeof foe.action === 'string' ? foe.action : 'idle';
+    var foeAge = typeof foe.age === 'number' && isFinite(foe.age) ? foe.age : 0;
+
+    var b = pickBrain(me, foe);
+
+    // Detect round restart, rematch, or paused time jump so timers never hang
+    if (
+      t < b.lastTick ||
+      t - b.lastTick > 180 ||
+      meHp > b.prevMeHp + 20 ||
+      (t === 0 && b.lastTick === 0 && b.prevMeX === null)
+    ) {
+      resetBrain(b, t, ((meX | 0) * 31) ^ ((foeX | 0) * 17) ^ (diff * 131));
+    }
+
+    // Stir live spatial entropy into PRNG so repeat rounds stay organic
+    b.seed = (b.seed ^ (((meX | 0) + ((foeX | 0) << 11) + (t << 4)) & 0xffffffff)) >>> 0;
+    if (b.seed === 0) b.seed = 0x9e3779b9;
+
+    // Stand respectfully at rest once either fighter is knocked out
+    if (meHp <= 0 || foeHp <= 0) {
+      b.lastTick = t;
+      b.prevMeHp = meHp;
+      return out;
+    }
+
+    var dx = foeX - meX;
+    var dist = Math.abs(dx);
+    var facing = dx >= 0 ? 1 : -1; // +1 faces right, -1 faces left
+    var meGrounded = meY <= 2;
+    var foeAirborne = foeY > 6;
+
+    var meVy = b.prevMeX !== null ? (meY - b.prevMeY) : 0;
+    var foeVy = b.prevFoeX !== null ? (foeY - b.prevFoeY) : 0;
+
+    var meCornered = (facing === 1 && meX < ARENA_MIN + CORNER_MARGIN) ||
+                     (facing === -1 && meX > ARENA_MAX - CORNER_MARGIN);
+    var foeCornered = (facing === 1 && foeX > ARENA_MAX - CORNER_MARGIN) ||
+                      (facing === -1 && foeX < ARENA_MIN + CORNER_MARGIN);
+
+    // Fighter personality bias by kind:
+    // kind 0: close-range bell-striker; kind 1: poised mid-range counter/zoner
+    var preferredDist = meKind === 0 ? 136 : 166;
+    var zoneBias = meKind === 1 ? 1.25 : 0.85;
+
+    // Decay opponent fireball spam counter over time
+    if (t - b.lastSpecialSeenTick > 150 && b.recentFoeSpecials > 0) {
+      b.recentFoeSpecials = 0;
+    }
+
+    // --- 1. Fair Perceptual Update (No Zero-Frame Input Reading) ---
+    var newFoeCast = (foeAction !== b.prevFoeAction) || (foeAge < b.prevFoeAge);
+    if (newFoeCast) {
+      b.currentCastId += 1;
+      b.seenFoeAction = foeAction;
+      b.seenFoeSinceTick = t;
+      b.reactDelay = randInt(b, prof.reactMin, prof.reactMax);
+      if (foeAction === 'special') {
+        b.recentFoeSpecials = Math.min(5, b.recentFoeSpecials + 1);
+        b.lastSpecialSeenTick = t;
+      }
+    }
+
+    // Spawn virtual projectile wave when foe's special reaches 18f startup
+    if (foeAction === 'special' && foeAge >= 18 && b.lastFoeSpecialCastId !== b.currentCastId) {
+      b.lastFoeSpecialCastId = b.currentCastId;
+      var slot = b.projs[b.projSlot];
+      b.projSlot = 1 - b.projSlot;
+      b.projSeq += 1;
+      slot.active = true;
+      slot.spawnTick = t - (foeAge - 18);
+      slot.originX = foeX;
+      slot.dir = meX >= foeX ? 1 : -1;
+      slot.id = b.projSeq;
+      slot.handledId = -1;
+    }
+
+    // Evaluate incoming projectiles tightly so CPU walks forward between fireballs ("walk & block" / jump-over)
+    var projBlockNow = false;
+    var projJumpCandidate = null;
+    var anyProjInFlight = false;
+    for (var pi = 0; pi < 2; pi++) {
+      var pr = b.projs[pi];
+      if (!pr.active) continue;
+      var dt = Math.max(0, t - pr.spawnTick);
+      var relMe = (meX - pr.originX) * pr.dir;
+      // Plausible projectile speed envelope (7.5 .. 12.5 px/frame + ~40px spawn offset)
+      var minFront = dt * 7.5;
+      var maxFront = dt * 12.5 + 48;
+
+      if (dt > 145 || relMe < -50 || minFront > relMe + 70) {
+        pr.active = false;
+        continue;
+      }
+      anyProjInFlight = true;
+
+      // Jump-over sweet spot: projectile front is ~55..175px ahead of me
+      var gapAhead = relMe - (dt * 9.8 + 38);
+      if (gapAhead >= 45 && gapAhead <= 175 && pr.handledId !== pr.id) {
+        projJumpCandidate = pr;
+      }
+      // Tight block arrival window: projectile is right upon me (~12-18 frames)
+      if (relMe >= minFront - 32 && relMe <= maxFront + 38) {
+        projBlockNow = true;
+      }
+    }
+
+    // Clear active attack pulse as soon as engine transitions into our attack
+    if (b.attackBtn && meAction === b.attackBtn && meAge <= 2 && t > b.attackPulseUntil - 1) {
+      b.attackPulseUntil = -1;
+      b.attackBtn = null;
+    }
+
+    if (meGrounded && meAction !== 'jump') {
+      b.airAttackDone = false;
+    }
+
+    // --- 2. Handle Hitstun Recovery ---
+    if (meAction === 'hit') {
+      b.attackBtn = null;
+      b.attackPulseUntil = -1;
+      b.jumpPulseUntil = -1;
+      if (dist < 205 && rand(b) < prof.blockRate) {
+        b.postHitGuardUntil = t + randInt(b, 10, 20);
+      }
+      saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+      return out;
+    }
+
+    // --- 3. Active Attack Pulse Execution (Clean 2f pulse + release gap) ---
+    if (b.attackBtn && t <= b.attackPulseUntil) {
+      if (b.attackBtn !== 'super' || meMeter >= 100) {
+        out[b.attackBtn] = true;
+      }
+      if (!meGrounded && b.jumpDir !== 0) {
+        applyMoveDir(out, b.jumpDir, facing);
+      }
+      saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+      return out;
+    } else if (b.attackBtn && t > b.attackPulseUntil) {
+      b.attackBtn = null;
+    }
+
+    // --- 4. Active Jump Initiation & Airborne Control ---
+    if (t <= b.jumpPulseUntil && meGrounded) {
+      out.up = true;
+      applyMoveDir(out, b.jumpDir, facing);
+      saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+      return out;
+    }
+
+    if (!meGrounded || meAction === 'jump') {
+      applyMoveDir(out, b.jumpDir, facing);
+
+      if (!b.airAttackDone && t >= b.attackLockoutUntil) {
+        if (foeAirborne && dist <= REACH_KICK && Math.abs(meY - foeY) < 72) {
+          var airBtn = dist <= REACH_PUNCH ? 'punch' : 'kick';
+          triggerAttack(b, airBtn, t, 8);
+          out[airBtn] = true;
+          b.airAttackDone = true;
+        } else if (!foeAirborne && meVy <= 0 && meY <= 95 && meY >= 14 && dist <= REACH_KICK + 24) {
+          var jumpInBtn = (diff >= 1 && dist <= REACH_HEAVY && rand(b) < 0.48)
+            ? 'heavy'
+            : (dist <= REACH_PUNCH - 15 && rand(b) < 0.35 ? 'punch' : 'kick');
+          triggerAttack(b, jumpInBtn, t, 8);
+          out[jumpInBtn] = true;
+          b.airAttackDone = true;
+        }
+      }
+
+      saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+      return out;
+    }
+
+    // Locked inside our own grounded attack animation: check hit-confirm combo queue
+    if (isAttackAction(meAction)) {
+      if (
+        foeAction === 'hit' &&
+        b.queuedFollowup === null &&
+        (meAction === 'punch' || meAction === 'kick') &&
+        rand(b) < prof.comboRate
+      ) {
+        if (meMeter >= 100 && dist <= REACH_SUPER - 25 && (foeHp <= 38 || rand(b) < prof.superRate * 0.55)) {
+          b.queuedFollowup = 'super';
+        } else if (meAction === 'punch' && dist <= REACH_KICK - 10) {
+          b.queuedFollowup = 'kick';
+        } else if (dist <= REACH_HEAVY - 12 && t >= b.nextHeavyTick) {
+          b.queuedFollowup = 'heavy';
+        } else {
+          b.queuedFollowup = 'special';
+        }
+        b.queuedFollowupUntil = t + 20;
+      }
+
+      saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+      return out;
+    }
+
+    // --- 5. Post-Hitstun Wake-Up Defense / Reversal ---
+    if (t <= b.postHitGuardUntil) {
+      if (
+        diff === 2 &&
+        meMeter >= 100 &&
+        dist <= REACH_SUPER - 40 &&
+        isAttackAction(foeAction) &&
+        foeAge >= b.reactDelay &&
+        rand(b) < 0.18
+      ) {
+        b.postHitGuardUntil = -1;
+        triggerAttack(b, 'super', t, 18);
+        out.super = true;
+        saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+        return out;
+      }
+      out.guard = true;
+      saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+      return out;
+    }
+
+    // --- 6. Execute Queued Hit-Confirm Combo Follow-Up ---
+    if (b.queuedFollowup && t <= b.queuedFollowupUntil && t >= b.attackLockoutUntil) {
+      var follow = b.queuedFollowup;
+      b.queuedFollowup = null;
+      if (
+        foeAction === 'hit' &&
+        ((follow === 'super' && meMeter >= 100 && dist <= REACH_SUPER) ||
+         (follow === 'kick' && dist <= REACH_KICK) ||
+         (follow === 'heavy' && dist <= REACH_HEAVY) ||
+         follow === 'special')
+      ) {
+        if (follow === 'heavy') b.nextHeavyTick = t + 42;
+        if (follow === 'special') b.nextSpecialTick = t + prof.projCooldown;
+        triggerAttack(b, follow, t, 8);
+        out[follow] = true;
+        saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+        return out;
+      }
+    } else if (t > b.queuedFollowupUntil) {
+      b.queuedFollowup = null;
+    }
+
+    // --- 7. Perceptual Threat Reaction (Strictly gated by human-like reaction delay!) ---
+    var foePerceived = (t - b.seenFoeSinceTick >= b.reactDelay) && (foeAge >= b.reactDelay);
+
+    // 7a. Jump forward over incoming projectile wave (closes ground & beats fireball spam!)
+    if (projJumpCandidate && t >= b.nextJumpTick && isActionableGround(meAction, meY)) {
+      projJumpCandidate.handledId = projJumpCandidate.id;
+      var jumpOverChance = prof.projReactRate * (b.recentFoeSpecials >= 2 ? 0.95 : 0.68);
+      if (rand(b) < jumpOverChance) {
+        startJump(b, out, 1, facing, t, prof.jumpCooldown);
+        saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+        return out;
+      }
+    }
+
+    // Tight projectile arrival guard (only blocks right when the fireball reaches us!)
+    if (projBlockNow) {
+      if (b.guardUntil < t && rand(b) < prof.projReactRate) {
+        b.guardUntil = t + 8;
+      }
+    }
+
+    // 7b. React to visible melee/super/close-special windups AFTER reaction delay
+    if (foePerceived && isAttackAction(foeAction) && b.reactedCastId !== b.currentCastId) {
+      b.reactedCastId = b.currentCastId;
+
+      if (foeAction === 'special') {
+        // If foe casts special at mid-close range (190..330px), jump in or super-punish startup!
+        if (meMeter >= 100 && dist <= REACH_SUPER - 15 && rand(b) < prof.superRate) {
+          triggerAttack(b, 'super', t, 14);
+          out.super = true;
+          saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+          return out;
+        } else if (dist >= 175 && dist <= 325 && t >= b.nextJumpTick && rand(b) < prof.projReactRate * 0.8) {
+          startJump(b, out, 1, facing, t, prof.jumpCooldown);
+          saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+          return out;
+        } else if (dist < 175 && rand(b) < prof.blockRate) {
+          b.guardUntil = Math.max(b.guardUntil, t + 14);
+        }
+        // At dist > 325, do NOT freeze in guard during startup; walk forward until projectile arrives!
+      } else {
+        var threatReach = 0;
+        var startupRef = 10;
+        if (foeAction === 'punch') { threatReach = REACH_PUNCH + 18; startupRef = 5; }
+        else if (foeAction === 'kick') { threatReach = REACH_KICK + 20; startupRef = 10; }
+        else if (foeAction === 'heavy') { threatReach = REACH_HEAVY + 24; startupRef = 16; }
+        else if (foeAction === 'super') { threatReach = REACH_SUPER + 25; startupRef = 10; }
+
+        if (dist <= threatReach && foeAge <= startupRef + 10) {
+          if (rand(b) < prof.blockRate) {
+            var holdLen = foeAction === 'super' ? 22 : (foeAction === 'heavy' ? 16 : 12);
+            b.guardUntil = Math.max(b.guardUntil, t + holdLen);
+          }
+        }
+      }
+    }
+
+    // 7c. Anti-air vs descending jump-in opponent
+    if (foeAirborne && dist <= REACH_KICK + 35 && foeAge >= Math.max(6, b.reactDelay - 2)) {
+      if (foeVy < 0 && foeY < 130) {
+        if (t >= b.attackLockoutUntil && rand(b) < prof.antiAirRate * 0.45) {
+          var aaMove = null;
+          if (meMeter >= 100 && dist <= REACH_SUPER - 30 && rand(b) < prof.superRate * 0.5) {
+            aaMove = 'super';
+          } else if (dist <= REACH_PUNCH) {
+            aaMove = 'punch';
+          } else if (dist <= REACH_HEAVY && foeY > 45 && t >= b.nextHeavyTick) {
+            aaMove = 'heavy';
+            b.nextHeavyTick = t + 36;
+          }
+          if (aaMove) {
+            triggerAttack(b, aaMove, t, 10);
+            out[aaMove] = true;
+            saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+            return out;
+          }
+        }
+        if (rand(b) < prof.blockRate) {
+          b.guardUntil = Math.max(b.guardUntil, t + 13);
+        }
+      }
+    }
+
+    // --- 8. Whiff & Recovery Punish Recognition ---
+    var foeRecovering =
+      (foeAction === 'heavy' && foeAge >= 18) ||
+      (foeAction === 'special' && foeAge >= 19) ||
+      (foeAction === 'super' && foeAge >= 15) ||
+      (foeAction === 'kick' && foeAge >= 13);
+
+    if (foeRecovering && t >= b.attackLockoutUntil && rand(b) < prof.punishRate) {
+      var punishBtn = null;
+      if (meMeter >= 100 && dist <= REACH_SUPER - 15 && (dist > REACH_KICK || foeHp <= 32 || rand(b) < prof.superRate)) {
+        punishBtn = 'super';
+      } else if (dist <= REACH_PUNCH - 8 && foeAge >= 21) {
+        punishBtn = 'punch';
+      } else if (dist <= REACH_HEAVY - 6 && foeAction !== 'kick' && t >= b.nextHeavyTick) {
+        punishBtn = 'heavy';
+        b.nextHeavyTick = t + 36;
+      } else if (dist <= REACH_KICK - 5) {
+        punishBtn = 'kick';
+      }
+
+      if (punishBtn) {
+        b.guardUntil = -1;
+        triggerAttack(b, punishBtn, t, 8);
+        out[punishBtn] = true;
+        saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+        return out;
+      }
+    }
+
+    // --- 9. Hold Active Guard cleanly ---
+    if (t <= b.guardUntil) {
+      out.guard = true;
+      saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+      return out;
+    }
+
+    if (t <= b.crouchUntil) {
+      out.down = true;
+      saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+      return out;
+    }
+
+    // --- 10. Neutral Stance Planning (Arcade Pacing & Counter-Zoning) ---
+    if (t >= b.stanceUntil && isActionableGround(meAction, meY)) {
+      var planSpan = randInt(b, prof.thinkMin, prof.thinkMax);
+      var lifeLead = meHp - foeHp;
+      var r = rand(b);
+
+      // If foe is spamming projectiles, stay locked on closing distance ("walk & jump in")!
+      if (b.recentFoeSpecials >= 2 && dist > REACH_KICK) {
+        b.stance = 'approach';
+        b.stanceUntil = t + randInt(b, 14, 24);
+      } else if (r < prof.hesitateChance && !anyProjInFlight) {
+        b.stance = 'hesitate';
+        if (rand(b) < 0.25 && dist > 150) {
+          b.crouchUntil = t + randInt(b, 6, 11);
+        }
+        b.stanceUntil = t + randInt(b, 8, 18);
+      } else if (dist > 340) {
+        if (!anyProjInFlight && t >= b.nextSpecialTick && rand(b) < 0.36 * zoneBias) {
+          b.stance = 'zone';
+        } else {
+          b.stance = 'approach';
+        }
+        b.stanceUntil = t + planSpan + 6;
+      } else if (dist > preferredDist + 40) {
+        if (foeMeter >= 100 && dist <= REACH_SUPER + 20 && rand(b) < 0.24 * (diff + 1) * 0.5) {
+          b.guardUntil = t + randInt(b, 7, 13);
+          b.stance = 'footsies';
+        } else if (r < 0.60 || lifeLead < -15 || foeCornered || anyProjInFlight) {
+          b.stance = 'approach';
+        } else if (r < 0.82) {
+          b.stance = 'footsies';
+        } else {
+          b.stance = meCornered ? 'pressure' : 'retreat';
+        }
+        b.stanceUntil = t + planSpan;
+      } else if (dist < 95) {
+        if (meCornered) {
+          b.stance = r < 0.68 ? 'pressure' : 'footsies';
+        } else {
+          b.stance = r < 0.52 ? 'pressure' : (r < 0.78 ? 'retreat' : 'footsies');
+        }
+        b.stanceUntil = t + Math.max(8, planSpan - 4);
+      } else {
+        if (r < 0.46) {
+          b.stance = 'footsies';
+        } else if (r < 0.78) {
+          b.stance = 'pressure';
+        } else {
+          b.stance = meCornered ? 'pressure' : 'retreat';
+        }
+        b.stanceUntil = t + planSpan;
+      }
+
+      // Anticipatory close-range scramble guard (never triggered reactively on frame 0)
+      if (dist <= REACH_PUNCH + 15 && foeAction !== 'hit' && rand(b) < (0.09 + diff * 0.08)) {
+        b.guardUntil = t + randInt(b, 8, 13);
+        out.guard = true;
+        saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+        return out;
+      }
+    }
+
+    // --- 11. Proactive Offense & Jump Decisions ---
+    if (t >= b.attackLockoutUntil && isActionableGround(meAction, meY)) {
+      var chosenMove = null;
+      var roll = rand(b);
+
+      // Corner escape jump
+      if (meCornered && dist < 135 && t >= b.nextJumpTick && roll < (0.12 + diff * 0.05)) {
+        startJump(b, out, 1, facing, t, prof.jumpCooldown);
+        saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+        return out;
+      }
+
+      // Offensive jump-in mixup (stronger vs projectile zoners, still anti-airable by player!)
+      var jumpInChance = (b.recentFoeSpecials >= 2 ? 0.14 : 0.045) + diff * 0.015;
+      if (
+        !foeAirborne &&
+        dist >= 180 &&
+        dist <= 295 &&
+        t >= b.nextJumpTick &&
+        (b.stance === 'approach' || b.stance === 'pressure') &&
+        roll < jumpInChance
+      ) {
+        startJump(b, out, 1, facing, t, prof.jumpCooldown);
+        saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+        return out;
+      }
+
+      // Full-meter Super check (310 reach, 10f startup)
+      if (
+        meMeter >= 100 &&
+        dist <= REACH_SUPER - 18 &&
+        !foeAirborne &&
+        foeAction !== 'guard' &&
+        roll < (0.05 + prof.superRate * 0.07)
+      ) {
+        chosenMove = 'super';
+      }
+
+      // Grounded Strike & Projectile Selection by Range Band
+      if (!chosenMove && b.stance !== 'hesitate') {
+        if (dist <= REACH_PUNCH - 5) {
+          if (roll < 0.35) {
+            chosenMove = 'punch';
+          } else if (roll < 0.49) {
+            chosenMove = 'kick';
+          } else if (roll < 0.57 + prof.whiffCommitRate * 0.2 && t >= b.nextHeavyTick) {
+            chosenMove = 'heavy';
+            b.nextHeavyTick = t + 45;
+          }
+        } else if (dist <= REACH_HEAVY - 3) {
+          if (roll < 0.25) {
+            chosenMove = 'kick';
+          } else if (roll < 0.40 && t >= b.nextHeavyTick) {
+            chosenMove = 'heavy';
+            b.nextHeavyTick = t + 45;
+          } else if (roll < 0.40 + prof.whiffCommitRate * 0.16) {
+            chosenMove = rand(b) < 0.5 ? 'heavy' : 'punch';
+            if (chosenMove === 'heavy') b.nextHeavyTick = t + 52;
+          }
+        } else if (dist <= REACH_KICK + 6) {
+          if (roll < 0.29) {
+            chosenMove = 'kick';
+          } else if (roll < 0.29 + prof.whiffCommitRate * 0.18 && t >= b.nextHeavyTick) {
+            // Occasional imperfect heavy swing just outside 155px -> player whiff-punish opening!
+            chosenMove = 'heavy';
+            b.nextHeavyTick = t + 55;
+          }
+        } else if (dist >= 245 && dist <= 760 && !anyProjInFlight && b.recentFoeSpecials < 2) {
+          var zoneChance = (b.stance === 'zone' ? 0.25 : 0.05) * zoneBias;
+          if (t >= b.nextSpecialTick && !foeAirborne && roll < zoneChance) {
+            chosenMove = 'special';
+            b.nextSpecialTick = t + prof.projCooldown + randInt(b, -15, 25);
+          }
+        }
+      }
+
+      if (chosenMove) {
+        var extraLock = (chosenMove === 'heavy' || chosenMove === 'special')
+          ? randInt(b, 16, 28 - diff * 4)
+          : randInt(b, 6, 14 - diff * 2);
+        triggerAttack(b, chosenMove, t, extraLock);
+        out[chosenMove] = true;
+        saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+        return out;
+      }
+    }
+
+    // --- 12. Grounded Footwork Execution ---
+    var moveDir = 0; // +1 toward foe, -1 away from foe
+    if (b.stance === 'approach' || (b.recentFoeSpecials >= 2 && dist > REACH_KICK)) {
+      if (dist > preferredDist - 15) moveDir = 1;
+    } else if (b.stance === 'pressure') {
+      if (dist > 82) moveDir = 1;
+    } else if (b.stance === 'retreat') {
+      if (!meCornered && dist < 245) moveDir = -1;
+      else if (meCornered) moveDir = 1;
+    } else if (b.stance === 'footsies') {
+      if (dist > preferredDist + 24) moveDir = 1;
+      else if (dist < preferredDist - 22 && !meCornered) moveDir = -1;
+    }
+
+    var worldMove = moveDir * facing;
+    if (worldMove < 0 && meX <= ARENA_MIN + 12) worldMove = 0;
+    if (worldMove > 0 && meX >= ARENA_MAX - 12) worldMove = 0;
+
+    if (worldMove < 0) out.left = true;
+    else if (worldMove > 0) out.right = true;
+
+    saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge);
+    return out;
+  }
+
+  function saveFrameState(b, t, meX, meY, meHp, meAction, foeX, foeY, foeAction, foeAge) {
+    b.lastTick = t;
+    b.prevMeX = meX;
+    b.prevMeY = meY;
+    b.prevMeHp = meHp;
+    b.prevMeAction = meAction;
+    b.prevFoeX = foeX;
+    b.prevFoeY = foeY;
+    b.prevFoeAction = foeAction;
+    b.prevFoeAge = foeAge;
+  }
+
+  var root = typeof window !== 'undefined' ? window : globalThis;
+  root.cpuInput = cpuInput;
+})();
+(()=>{
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),ink='#14101d',paper='#fff1c8',gold='#ffc95b',red='#ff4829',mint='#4bf7e0',PI=Math.PI,{sin,cos,abs,min,max,round,random}=Math,clamp=(x,a,b)=>min(b,max(a,x))
+const box=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(x,y,w,h)},path=(d,f,s,w=2)=>{let p=new Path2D(d);if(f){c.fillStyle=f;c.fill(p)}if(s){c.lineWidth=w;c.strokeStyle=s;c.stroke(p)}},dot=(x,y,r,f,h=r)=>{c.beginPath();c.ellipse(x,y,r,h,0,0,7);c.fillStyle=f;c.fill()},at=(x,y,a,b=1,d=b)=>{c.save();c.translate(x,y);c.rotate(a);c.scale(b,d)},end=()=>c.restore()
+function label(s,x,y,z,f=paper,align='center',width=1150,stroke=0){c.font='900 '+z+'px Arial,sans-serif';c.textAlign=align;c.lineJoin='round';if(stroke){c.strokeStyle=ink;c.lineWidth=stroke;c.strokeText(s,x,y,width)}c.fillStyle=f;c.fillText(s,x,y,width)}
+function fade(y,h,a,b){let f=c.createLinearGradient(0,y,0,y+h);f.addColorStop(0,a);f.addColorStop(1,b);box(0,y,1280,h,f)}
+const names=['KIRI','GARO'],colors=[mint,gold]
+function mask(k){
+const p=paper,s='#afa38d',r='#c62a20'
+if(!k){
+path('M-26 9 Q-38 -16 -39 -56 L-8 -30 12 -32 32 -55 28 -17 33 0 28 6 39 11 22 30 6 26 -12 14 -31 19Z',p,ink,4)
+path('M-26 9 L-38 -53 -14 -14 -26 -22 -13 2 2 12 -3 0 21 23 35 13 22 30 6 26 -12 14 -31 19Z',s)
+path('M-31 -43 L-15 -24 -22 -21Z M20 -29 L29 -46 25 -23Z M8 -25 L14 -15 10 -7 4 -16Z M-20 -12 Q-5 -12 9 1 L-7 -5Z M-18 0 L6 6 -9 7Z M-15 6 L7 10 -6 12Z M21 -9 L26 -18 27 -9Z',r)
+path('M-8 -9 Q2 -3 15 0 Q4 6 -8 -9 M21 -1L29 -10 28 -3Z M28 10 L40 10 34 16Z M10 16L27 20 21 22Z',ink)
+path('M1 -3L11 0 6 1Z',mint)
+}else{
+path('M-36 5L-55 -1 -37 -10 -54 -29 -31 -26 -38 -44 -10 -36 3 -48 16 -36 35 -36 26 -24 39 -14 21 20 -27 34 -46 26Z',ink)
+path('M-45 -24L-16 -19 -26 -34 0 -29 -19 -38 -29 -38 -25 -26Z M-46 -2L-13 -9 -32 0 -27 10Z','#564154')
+path('M-27 -7L-15 -24 12 -29 29 -23 35 -7 27 -3 36 7 29 12 31 26 17 34 -5 25 -13 13 -27 9Z','#df3524',ink,4)
+path('M-25 8L-22 -7 -7 1 -3 -8 15 3 7 6 14 15 -4 9 5 23 24 30 17 34 -6 26 -13 13Z','#841928')
+path('M-20 -21 Q-34 -33 -27 -58 Q-20 -37 -5 -30 L-7 -19Z M14 -29 Q25 -41 23 -56 Q35 -39 25 -20Z',gold,ink,3)
+path('M-26 -52L-16 -28 -9 -24 -9 -29Z M23 -49L22 -31 17 -28Z',paper)
+path('M-10 -20L12 -15 18 -8 11 -10Z M21 -16L28 -22 31 -17Z M-8 3 L4 5 12 11 5 10Z M26 -2L34 5 23 2Z','#ff8650')
+path('M-9 -15L17 -5 8 0 -1 -3Z M22 -6L31 -13 29 -5Z M-3 9L13 14 30 10 29 21 18 25 5 20Z',ink)
+path('M0 -9L13 -5 7 -4Z M24 -6L29 -10 27 -6Z',gold)
+path('M5 11L13 14 10 21Z M22 13L29 10 26 18Z M13 24L16 17 19 24Z M25 22L23 17 20 24Z',paper)
+}
+}
+function segment(a,b,w,f,trim,wrap=false){
+let dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)
+at(...a,Math.atan2(dy,dx),1,w/20)
+path('M-9 -12L3 -20 '+l*.74+' -17 '+(l+5)+' -11 '+(l+6)+' 13 '+l*.32+' 20 -7 16Z',f,ink,4)
+path('M0 -18L'+l+' -12 '+l*.26+' -8Z',trim)
+path('M0 14L'+l+' 0 '+l+' 11 '+l*.33+' 18Z','#120f234f')
+if(wrap)for(let i=.38;i<=.94;i+=.16){at(l*i,0,.13);box(-2,-14,3,28,trim);end()}
+end()
+}
+function fighter(f,t,portrait=false){
+let {kind:k,action:a,age:h,dir}=f,attack=moves[a],p=attack?clamp((h-attack[0]+6)/6,0,1)*clamp((attack[2]-h)/max(6,attack[2]-attack[0]-4),0,1):0
+let kick=a==='kick'||a==='sweep',hit=a==='hit',block=a==='guard',air=f.y>0,low=a==='low'||a==='sweep',walk=a==='walk'?sin(t*15):0,breathe=sin(t*3.6+k),lean=hit?-27:block?-9:1+p*(kick?-18:29),lift=(low?47:0)+(block?13:0)+breathe*3+abs(walk)*5
+let cloth=k?'#572439':'#14384a',light=k?'#a33836':'#28647a',trim=k?gold:mint,belt=k?'#ff922f':'#ef3521',wrap=k?'#96352f':'#cdc7ab'
+at(f.x,584-f.y,f.hp<=0?-dir*1.38*min(1,h/21):0,dir*(k?1.08:1),k?1.05:1)
+if(f.hp<=0)c.translate(0,32)
+let hip=[0,-92+lift],knee=[-45+walk*20,air?-78:-56+lift*.55],foot=[-75+walk*37,air?-42:-7-min(0,walk)*-16]
+function leg(j,b,far){segment(hip,j,25,far?ink:cloth,light);segment(j,b,16,ink,light,true);at(...b,0);path('M-13 -11L5 -16 14 -6 31 -2 31 6 -14 6Z',ink);box(-11,1,39,3,far?light:trim);end()}
+if(!portrait){leg(knee,foot,true);leg([50+66*p*kick-walk*24,-57+lift*.48-(air?43:0)-(kick?46*p:0)],[54+115*p*kick-walk*38, -7-max(0,walk)*16-(air?28:0)-(kick?(low?23:126)*p:0)],false)}
+at(lean,-152+lift,lean*.007)
+function hand(x,y,far){at(x,y,-.12);path('M-15 -9L-4 -17 13 -15 19 -10 18 6 9 15 -11 13 -17 5Z',far?cloth:wrap,ink,3);path('M-13 -7L-5 -14 12 -13 16 -9Z M-7 4L10 6 6 12 -5 10Z',far?light:trim);path('M4 -13L3 -5 M11 -12L10 -4 M-8 2L12 1',null,ink,2);end()}
+let far=[block?54:78+31*p,block?-41:-17+breathe*3+22*p]
+segment([25,0],[54,23],19,ink,light);segment([54,23],far,16,cloth,light,true);hand(...far,true)
+for(let i=0;i<2;i++){at(-18,-23,.08+i*-.3);let v=sin(t*5+i)*15;path('M0 0 Q-57 '+(-22+v)+' -91 1 T-188 '+(v-10)+' L-160 '+(15+v)+' -177 '+(23+v)+' Q-129 44 -88 18 T0 26Z',i?belt:k?'#b53121':'#a41d28',ink,2);end()}
+path('M-43 -7L-19 -30 27 -24 44 3 26 47 43 75 -6 66 -55 83 -35 44Z',cloth,ink,5)
+path('M-22 -26L7 6 32 -20 14 13 29 38 -3 13 -24 2 -38 32 -43 -7Z',light)
+path('M-25 -22L17 31 26 18 -9 -27Z M36 -14L7 26 3 16 29 -22Z',trim)
+path('M-36 33L29 40 27 53 -40 48Z',belt,ink,3)
+path('M-16 -39L-57 -60 -37 -32 -60 -37 -31 -11 19 -8 27 -41Z',ink)
+at(7,-53+(block?4:0),hit?-.35:.04+.08*p);mask(k);end()
+path('M-39 -31Q-9 -20 29 -27L23 -11 -2 -2 -36 -14Z',belt,ink,3)
+path('M-26 -22L18 -17 -7 -13Z',k?paper:'#ff8542')
+let q=kick?0:p,el=[-31+95*q,34-36*q],fist=[28+94*q,-3+4*q]
+if(block){el=[11,20];fist=[31,-44]}
+if(hit){el=[-63,27];fist=[-42,50]}
+if(a==='heavy')fist[1]-=q*45
+segment([-29,-1],el,23,cloth,light)
+at(-32,-3,.25);path('M-27 10L-24 -14 -8 -24 16 -21 23 -3 12 13 -13 19Z',k?'#962032':light,ink,4);path('M-25 3L-15 -13 14 -17 19 -9 -10 -5Z',trim);if(k)path('M-19 -12L-37 -33 -4 -20Z',gold,ink,2);end()
+segment(el,fist,16,wrap,k?gold:paper,true);hand(...fist,false)
+if(a==='special'||a==='super'){dot(...fist,14+h%7,trim);dot(...fist,10,paper)}
+end();end()
+}
+const moves={punch:[5,125,17,6],kick:[10,175,29,10],heavy:[16,155,39,16],special:[18,0,48,11],super:[10,310,50,27],sweep:[11,182,33,10]}
+let state='menu',choice=0,level=1,local=false,pick=0,phase=0,tick=0,players=[],wins=[0,0],timer=0,freeze=0,shake=0,flash=0,shots=[],sparks=[],ann=[],winner=-1,roundNo=0,last=[{},{}],muted=false,audio,beat=0,frame=0,pausedFrom,returnTo
+function wake(){if(!window.AudioContext)return;audio??=new AudioContext();if(audio.state==='suspended')audio.resume().catch(()=>{})}
+function tone(freq,duration,amp=.055,type='sine',to=freq){
+if(!audio||muted||audio.state!=='running')return
+let n=audio.currentTime,o=audio.createOscillator(),g=audio.createGain()
+o.type=type;o.frequency.value=freq;o.frequency.exponentialRampToValueAtTime(to,n+duration);g.gain.setValueAtTime(.0001,n);g.gain.linearRampToValueAtTime(amp,n+.007);g.gain.exponentialRampToValueAtTime(.0001,n+duration);o.connect(g).connect(audio.destination);o.start();o.stop(n+duration+.02)}
+function bell(f){[1,2.03,3.78,5.2].forEach((v,i)=>tone(f*v,2.5-i*.44,.09/(i+1)))}
+function music(){if(frame%11)return;let i=beat++%64;if([0,3,6,8,12,14].includes(i%16))tone(148,.28,.105,'sine',32)
+if(i%4===2)tone(1300,.075,.018,'triangle',270)
+if(i%4===0)tone([73.42,65.41,55,49][i>>4],.76,.045,'triangle')
+let v=[0,7,12,15,12,10,7,5,3,7,10,12,19,17,15,7][(i>>1)%16]
+if(i%2===0&&i%8!==6)tone(146.83*2**(v/12),.35,.032,'triangle')}
+function make(kind,x,dir){return {kind,x,y:0,dir,hp:100,meter:0,age:0,action:'idle',vy:0,vx:0,lag:0,chain:0,combo:0,buffer:0,trail:100,cool:0,queued:{},guardStress:0}}
+function act(f,a){f.action=a;f.age=0;f.landed=false}
+function startRound(fresh){if(fresh){wins=[0,0];roundNo=0}
+roundNo++;players=[make(pick,370,1),make(1-pick,910,-1)];state='intro';phase=106;timer=60*60;tick=freeze=shake=flash=0;shots=[];ann=[];sparks=[];bell(220)}
+function announce(x,y,s,color){ann.push({x:clamp(x,140,1140),y,s,color,life:43})}
+function burst(x,y,color,count){for(let i=0;i<count;i++){let a=random()*6.28,v=3+random()*16;sparks.push({x,y,vx:cos(a)*v,vy:sin(a)*v,life:9+random()*12,color:i%3?color:paper})}}
+function hit(f,b,a,proj=false){
+let superhit=a==='super',low=a==='sweep',block=b.action==='guard',parry=block&&b.age<5,dir=Math.sign(b.x-f.x)||f.dir,x=b.x-dir*35,y=584-b.y-(low?40:142),color=colors[f.kind]
+if(!proj)f.landed=true
+burst(x,y,block?mint:color,superhit?58:22)
+if(parry){bell(580);announce(x,y-100,'PARRY',mint);b.meter=min(100,b.meter+24);freeze=7;if(!proj){act(f,'hit');f.lag=23;f.vx=-dir*4}return}
+if(b.kind&&b.action==='heavy'&&b.age>3&&b.age<16&&a==='punch'&&b.hp>4){b.hp-=4;announce(x,y-98,'IRON ARMOR',gold);tone(210,.17);return}
+let damage=moves[a][3]+(f.kind?2:0)
+if(block&&!parry){
+b.guardStress+=superhit?100:a==='heavy'?52:proj?17:23
+if(b.guardStress>=100){block=false;b.guardStress=0;announce(x,y-110,'GUARD BREAK',red)}
+}
+if(block){damage=proj||superhit?2:0;tone(320,.17,.09,'triangle',92);freeze=3;b.vx=dir*5;b.age=max(b.age,6)}
+else{
+f.combo=f.chain>0?f.combo+1:1;f.chain=32;b.chain=0
+if(f.combo>=2)announce(x,y-105,f.combo+' HITS',gold)
+if(moves[b.action]&&b.age<moves[b.action][0]){damage+=3;announce(x,y-61,'COUNTER',paper)}
+act(b,'hit');b.lag=superhit?36:low?24:a==='punch'?15:19;b.vx=dir*(superhit?23:a==='punch'?3:8)
+if(a==='heavy'||superhit||low){b.vy=superhit?14:8;b.y+=1}
+freeze=superhit?11:a==='punch'?4:6;shake=superhit?17:a==='punch'?5:9;flash=superhit?6:2
+tone(155,.24,.19,'sine',34);tone(510,.12,.055,'sawtooth',48)
+}
+if(!local&&f===players[1]&&level===0)damage=round(damage*.75);b.hp=max(0,b.hp-damage);if(!b.hp){act(b,'hit');b.lag=90}
+if(!superhit)f.meter=min(100,f.meter+(block?6:17));b.meter=min(100,b.meter+10)
+}
+function step(f,b,u,old){
+let dir=Math.sign(b.x-f.x)||f.dir,m=+!!u.right-+!!u.left
+f.cool=max(0,f.cool-1);if(f.action!=='guard')f.guardStress=max(0,f.guardStress-1);f.age++;f.chain--;f.buffer--;f.vx*=.86;f.x+=f.vx
+if(f.y>0||f.vy){f.y+=f.vy;f.vy-=.94;if(f.y<=0){f.y=f.vy=0;f.double=false;burst(f.x,578,'#db9670',4)}}
+for(let a of ['super','special','heavy','kick','punch'])if(u[a]&&!old[a]){f.next=a==='kick'&&u.down?'sweep':a;f.buffer=8;break}
+if(f.action==='hit'&&--f.lag>0)return
+let data=moves[f.action],cancel=data&&f.landed&&f.buffer>0&&((f.action==='punch'&&['kick','heavy','special'].includes(f.next))||(f.action==='kick'&&f.next==='special'))
+if(data&&f.age<data[2]+(f.kind?2:-1)&&!cancel){if(f.y)f.x+=m*3;return}
+f.dir=dir
+if(f.buffer>0){
+let a=f.next;f.buffer=0
+if(a==='special'&&f.cool>0){act(f,'idle');return}
+if(a==='special')f.cool=f.kind?98:88
+if(a==='super'&&f.meter<100){announce(f.x,286,'NEED FULL METER',gold);a='heavy'}
+act(f,a);if(a==='super'){f.meter=0;bell(165);flash=4;announce(f.x,252,f.kind?'SUNDER':'MOONCUT',colors[f.kind])}
+if(a!=='special')f.vx=dir*(a==='heavy'?5:2)
+tone(360,.15,.028,'triangle',60);return}
+if(u.up&&!old.up&&(!f.y||(!f.kind&&!f.double&&f.y<154))){
+if(f.y){f.double=true;burst(f.x,580-f.y,mint,12)}
+f.vy=f.y?13:18;f.y=1;tone(120,.14,.035,'sine',340)}
+let a=f.y?'jump':u.guard?'guard':u.down?'low':m?'walk':'idle'
+if(a!==f.action)act(f,a)
+if(a==='jump'||a==='walk')f.x+=m*(f.kind?5.2:6.1)
+}
+function resolve(f,b){
+let a=f.action,data=moves[a];if(!data||f.landed)return
+let [start,reach]=data,dx=(b.x-f.x)*f.dir
+if(f.age<start||f.age>start+4)return
+if(a==='special'){f.landed=true;shots.push({f,x:f.x+70*f.dir,y:f.y+126,v:f.dir*(f.kind?9:13)});tone(700,.35,.055,'triangle',95)}
+else if(dx>=-12&&dx<=reach&&b.y-f.y<(a==='sweep'?33:a==='heavy'?186:113)&&f.y-b.y<132&&!(a==='punch'&&b.action==='low'))hit(f,b,a)
+}
+function battle(u){
+if(freeze){players.forEach((f,i)=>{if(i&&!local)return;for(let a of ['super','special','heavy','kick','punch','up'])if(u[i][a]&&!last[i][a])f.queued[a]=true});freeze--;return}
+players.forEach((f,i)=>{for(let a in f.queued){u[i][a]=true;last[i][a]=false}f.queued={}})
+tick++;timer--
+let [a,b]=players,bot=local?u[1]:cpuInput(b,a,level,tick)
+step(a,b,u[0],last[0]);step(b,a,bot,local?last[1]:b.prev||{});b.prev={...bot}
+let d=b.x-a.x;if(abs(d)<88&&abs(a.y-b.y)<116){let push=(88-abs(d))*.5*(Math.sign(d)||1);a.x-=push;b.x+=push}
+for(let f of players)f.x=clamp(f.x,70,1210)
+if(tick%2){resolve(a,b);resolve(b,a)}else{resolve(b,a);resolve(a,b)}
+shots=shots.filter(s=>{s.x+=s.v;let z=s.f===a?b:a;if(abs(s.x-z.x)<46&&s.y>z.y&&s.y<z.y+(z.action==='low'?119:205)){hit(s.f,z,'special',true);return false}return s.x>0&&s.x<1280})
+if(!a.hp||!b.hp||!timer){winner=a.hp===b.hp?-1:+(b.hp>a.hp);if(winner>=0)wins[winner]++;state='finish';phase=132;bell(110);shots=[]}
+}
+const levels=['ROOKIE','ARCADE','MASTER'],menus=['ARCADE','LOCAL VS','MOVE LIST'],pauses=['RESUME','MOVE LIST','QUIT TO TITLE'],results=['REMATCH','CHANGE FIGHTER','TITLE']
+function stripe(x,y,w,h,f){at(x,y,0);path('M10 0H'+w+'L'+(w-11)+' '+h+' H0Z',f);end()}
+function logo(){
+at(640,252,-.045,.86)
+c.transform(1,0,-.15,1,0,0)
+label('BELLBREAK',0,9,156,red,'center',786,22)
+label('BELLBREAK',0,0,156,paper,'center',786,11)
+path('M-425 41L390 12 286 25 380 23 -325 48 -234 37Z',red)
+end()
+}
+function portrait(k,x,y,dir,s,t){
+at(x,y,0,s*dir,s)
+c.translate(0,-379);fighter(make(k,0,1),t,true);end()
+}
+function menuRows(items,y,step=59){
+items.forEach((v,i)=>{let sel=i===choice
+stripe(476,y+i*step-36,328,48,sel?gold:ink+'ed')
+label(v,640,y+i*step,26,sel?ink:paper)
+if(sel)label('◆',448+sin(frame/9)*5,y+i*step-3,21,gold,'center',30,4)})}
+function footer(s){box(0,660,1280,60,ink);label(s,640,697,20,paper,'center',1180)}
+function heading(s){label(s,640,96,43,paper,'center',840,8)}
+function screen(t){
+paintStage(c,t)
+if(state==='menu'){
+fade(350,320,'#150e1900',ink)
+portrait(0,133,322,1,3.08,t);portrait(1,1147,322,-1,3.02,t)
+fade(510,160,'#120f1900',ink)
+stripe(492,65,296,38,ink);label('T E A M   W R E N',640,91,18,gold)
+logo()
+menuRows(menus,417)
+label('FIRST TO TWO    /    60 SECONDS',640,607,18,paper)
+footer('↑ ↓   CHOOSE           A  /  ENTER   SELECT           Y  /  R   SOUND  '+(muted?'OFF':'ON')+'           H   FULL SCREEN')
+return}
+if(state==='pick'){
+fade(0,180,ink,'#16111a00');heading('CHOOSE YOUR FIGHTER')
+for(let i=0;i<2;i++){
+let x=i?956:324
+c.save();c.beginPath();c.rect(x-259,144,518,363);c.clip();box(x-259,144,518,363,i?'#712534':'#154055');dot(x,358,178,colors[i]);portrait(i,x,313,i?-1:1,2.32,t);fade(367,140,'#12101c00',ink);end()
+c.strokeStyle=pick===i?gold:ink;c.lineWidth=pick===i?8:4;c.strokeRect(x-259,144,518,363)
+label(names[i],x,449,67,paper,'center',360,6);label(i?'IRON ONI   /   ARMOR':'MIST FOX   /   DOUBLE JUMP',x,483,19,colors[i])
+stripe(x-61,115,122,44,pick===i?gold:ink);label(pick===i?'P1':local?'P2':'CPU',x,146,24,pick===i?ink:paper)}
+stripe(416,556,448,62,ink);label(local?'LOCAL   /   TWO PLAYERS':'‹    CPU   •   '+levels[level]+'    ›',640,596,26,gold)
+footer('← →   FIGHTER      '+(local?'':'↑ ↓   DIFFICULTY      ')+'A  /  ENTER   FIGHT       B  /  ESC   BACK');return}
+if(state==='guide'){
+box(0,0,1280,720,'#100c19ee');heading('MOVE LIST')
+let rows=[['MOVE  /  JUMP  /  DUCK','D-PAD  /  STICK','W A S D','ARROWS'],['PUNCH   •   FAST','X','F','J'],['KICK   •   REACH','A','G','K'],['HEAVY   •   LAUNCH','Y','R','I'],['FIREBALL','B','T','O'],['GUARD   •   TAP TO PARRY','LB','SHIFT','SPACE'],['SUPER   •   FULL METER','RB','E','U'],['LOW SWEEP','↓  +  A','S  +  G','↓  +  K']]
+;[['TECHNIQUE','GAMEPAD','KEYS 1','KEYS 2'],...rows].forEach((r,i)=>{if(i%2)box(112,127+i*45,1056,43,'#ffffff10');r.forEach((v,j)=>label(v,[141,661,884,1062][j],157+i*45,i?21:18,i?j===1?mint:paper:gold,j?'center':'left'))})
+label('Chain punch → kick → fireball. Duck shots. Time a parry at impact. Heavy strikes break guards.',640,580,21)
+label('Kiri can double jump. Garo can take a jab while winding up a heavy. Menu / Enter pauses.',640,620,20,gold)
+footer('A  /  B  /  ENTER  /  ESC     RETURN');return}
+at((random()-.5)*shake,(random()-.5)*shake,0)
+for(let f of players)dot(f.x,584,90-f.y*.16,'#0907139f',11)
+for(let f of players){
+if(f.action==='super'&&f.age<18){at(f.x,440-f.y,0,f.dir,1);for(let l=0;l<16;l++){let h=sin(l*46)*83;box(-120+sin(l)*50,h,150+f.age*17,2,colors[f.kind])}end()}
+fighter(f,t)
+if(f.action==='guard'){at(f.x,450-f.y,0,f.dir,1);path('M27 -94 Q136 -8 39 83 Q113 -13 27 -94',f.age<5?paper:mint+'ac');end()}
+let a=f.action,m=moves[a]
+if(m&&f.age>=m[0]-3&&f.age<m[0]+6&&m[1]){
+at(f.x,584-f.y,0,f.dir,1);let k=a==='sweep'?0.25:1
+if(a==='sweep')c.translate(0,17)
+c.scale(m[1]/170,k)
+path('M43 -233Q247 -158 97 -65 Q217 -154 43 -233',a==='super'?paper:colors[f.kind])
+path('M80 -215 Q206 -155 138 -98',null,paper,3);end()}
+}
+for(let s of shots){at(s.x,584-s.y,0,Math.sign(s.v),1);path('M-99 -29L0 -19 0 20 -81 28 -50 8 -115 2 -58 -8Z',colors[s.f.kind]);dot(0,0,25,colors[s.f.kind]);dot(0,0,18,paper);end()}
+for(let v of sparks){at(v.x,v.y,Math.atan2(v.vy,v.vx));box(0,0,v.life*1.2,3,v.color);end()}
+end()
+if(flash)box(0,0,1280,720,'#fff2c237')
+fade(0,138,'#110d1ce0','#140e1900')
+players.forEach((f,i)=>{
+let col=colors[f.kind],x=i?1220:60
+at(x,65,0,i?-1:1,1)
+box(-5,-5,515,36,ink);box(0,0,f.trail*5.05,26,red);box(0,0,f.hp*5.05,26,col);box(0,0,f.hp*5.05,5,paper+'98')
+for(let j=1;j<10;j++)box(j*50.5,0,2,26,'#100e1a55')
+for(let j=0;j<2;j++){at(490-j*30,-24,PI/4);box(-9,-9,18,18,ink);box(-6,-6,12,12,j<wins[i]?gold:'#65505a');end()}
+box(0,552,325,16,ink);box(2,554,f.meter*3.21,12,f.meter===100?paper:col)
+end()
+let side=i?'right':'left'
+label(f.cool?'FIRE   '+(f.cool/60).toFixed(1):'◆  FIRE READY',x,123,17,f.cool?paper:col,side,225,4)
+if(f.guardStress&&f.action==='guard'){box(f.x-40,331-f.y,80,7,ink);box(f.x-39,332-f.y,78*(1-f.guardStress/100),5,gold)}
+label((i?(local?'P2':'CPU'):'P1')+'   '+names[f.kind],x,50,27,paper,side,350,5)
+label(f.meter===100?'SUPER READY   •   RB':'SPIRIT   '+f.meter+'%',x,660,19,f.meter===100?gold:paper,side,350,4)
+})
+stripe(580,24,120,88,ink);label(Math.ceil(timer/60),640,85,56,timer<660?red:paper)
+label(local?'LOCAL VS':levels[level],640,643,18,gold,'center',150,4)
+label('MENU  /  ENTER    PAUSE',640,686,16,paper,'center',380,4)
+for(let v of ann)label(v.s,v.x,v.y,25,v.color,'center',260,5)
+if(state==='intro'||state==='finish'){
+let text=state==='intro'?phase>42?'ROUND '+roundNo:'FIGHT':winner<0?'DRAW':phase>78?(timer?'K.O.':'TIME'):names[players[winner].kind]+' WINS'
+at(640,332,-.05);label(text,0,0,96,paper,'center',740,14);end()}
+if(state==='pause'||state==='result'){
+box(0,0,1280,720,'#110e1cbd')
+label(state==='pause'?'PAUSED':names[players[winner].kind]+' WINS',640,214,82,paper,'center',960,10)
+label(state==='pause'?'Y  /  R    SOUND '+(muted?'OFF':'ON'):wins.join('    —    '),640,278,30,gold)
+menuRows(state==='pause'?pauses:results,380)
+footer('↑ ↓   CHOOSE           A  /  ENTER   SELECT')}
+}
+function pause(){if(['fight','intro'].includes(state)){pausedFrom=state;state='pause';choice=0}}
+window.addEventListener('blur',pause);window.addEventListener('gamepaddisconnected',pause)
+window.addEventListener('keydown',wake)
+window.addEventListener('keydown',e=>{if(e.code==='KeyH'&&!e.repeat){if(document.fullscreenElement)document.exitFullscreen();else canvas.requestFullscreen?.().catch(()=>{})}})
+let click={}
+canvas.addEventListener('pointerdown',e=>{
+wake()
+let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*1280/r.width,y=(e.clientY-r.top)*720/r.height
+if(['menu','pause','result'].includes(state)){
+let i=Math.floor((y-(state==='menu'?381:344))/59)
+if(i>=0&&i<3&&x>467&&x<812){choice=i;click.start=true}else if(y>660)click.heavy=true
+}else if(state==='pick'){if(y>540&&y<642&&!local)level=(level+1)%3;else if(y>650)click.back=true;else if(pick===+(x>640))click.start=true;else pick=+(x>640)}
+else if(state==='guide')click.back=true;else if(y>660)click.start=true
+})
+function update(){
+let u=readPads(),v=u[0];Object.assign(v,click);click={}
+let press=a=>v[a]&&!last[0][a],nav=a=>press(a)||u[1][a]&&!last[1][a],ok=press('start')||press('kick'),back=press('back')||press('special')
+if(Object.values(v).some(Boolean)&&!audio)wake()
+if(state==='fight'||state==='intro'){
+if(press('start')||press('back')||u[1].start&&!last[1].start)pause()
+else if(state==='intro'){if(--phase===42)bell(330);if(!phase)state='fight'}
+else{music();battle(u)}
+}else if(state==='finish'){
+for(let f of players)if(!f.hp){f.age++;f.y*=.84}
+if(--phase===0){if(max(...wins)>=2){state='result';choice=0;bell(440)}else startRound(false)}
+}else if(state==='guide'){if(ok||back){state=returnTo;choice=state==='menu'?2:1}}
+else if(state==='pick'){
+if(nav('left')||nav('right')){pick=1-pick;tone(480,.1)}
+if(!local&&(nav('up')||nav('down'))){level=(level+(nav('up')?1:2))%3;tone(600,.1)}
+if(ok)startRound(true);else if(back){state='menu';choice=+local}
+}else{
+if(press('heavy')){muted=!muted;tone(730,.15)}
+if(nav('up')||nav('down')){choice=(choice+(nav('down')?1:2))%3;tone(440+choice*90,.1)}
+if(back&&state==='pause')state=pausedFrom
+else if(ok){
+wake();tone(660,.15)
+if(state==='menu'&&choice===2||state==='pause'&&choice===1){returnTo=state;state='guide'}
+else if(state==='menu'){local=choice===1;state='pick'}
+else if(choice===2){state='menu';choice=0}
+else if(state==='pause')state=pausedFrom
+else if(choice===0)startRound(true)
+else state='pick'
+}}
+last=u
+if(state!=='pause'&&state!=='guide'){
+frame++;flash=max(0,flash-1);shake*=.78
+for(let f of players)f.trail=max(f.hp,f.trail-.52)
+sparks=sparks.filter(s=>{s.x+=s.vx;s.y+=s.vy;s.vy+=.48;s.vx*=.9;return --s.life>0})
+ann=ann.filter(s=>{s.y-=.95;return --s.life>0})}
+}
+let time=performance.now(),debt=0
+function loop(now){debt+=clamp(now-time,0,90);time=now;while(debt>=1000/60){update();debt-=1000/60}screen(frame/60);requestAnimationFrame(loop)}
+requestAnimationFrame(loop)
+})()
+</script></html>

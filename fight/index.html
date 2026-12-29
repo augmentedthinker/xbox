@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arcade Night • Double Bill</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 15% 0%,#28204b,transparent 65%),#0c0a18;color:#fff7de;min-height:100vh;display:grid;place-items:center;font:700 clamp(16px,1.7vw,34px) Arial,sans-serif}
+main{width:min(88vw,157vh);text-align:center;padding:3vh 0}
+h1{font:italic 1000 min(8vw,13vh)/1 Arial,sans-serif;letter-spacing:-.065em;margin:0 0 5vh;text-transform:uppercase}
+em{color:#ffbd45}
+section{display:flex;gap:3vw}
+a{flex:1;background:#1c182d;color:white;text-decoration:none;border-radius:.6em;overflow:hidden;outline:3px solid #ffffff30;text-align:left;min-width:0}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+strong{display:block;padding:.55em .7em;font-size:1.45em;letter-spacing:-.04em}
+a:focus,a:hover{outline:5px solid #ffbd45;background:#ffbd45;color:#15101f}
+footer{margin-top:5vh;color:#ddd6f3}
+b{display:inline-block;background:#a4f085;color:#102412;border-radius:50%;padding:.15em .4em}
+@media(max-aspect-ratio:1/1){section{flex-direction:column}main{max-width:64vh}}
+</style>
+<main>
+<h1>Arcade <em>Night</em></h1>
+<section>
+<a href="../solar-break/"><img src="solar.jpg" alt=""><strong>Solar Break</strong></a>
+<a href="../bellbreak/"><img src="bell.jpg" alt=""><strong>Bellbreak</strong></a>
+</section>
+<footer>← → Choose &nbsp; · &nbsp; <b>A</b> Play &nbsp; · &nbsp; 1–2 players</footer>
+</main>
+<script>
+const games = [...document.links];
+function select(i) { games[i].focus({preventScroll:true}); }
+select(sessionStorage.lastFighter === '1' ? 1 : 0);
+games.forEach((link,i) => {
+  link.onfocus = () => sessionStorage.lastFighter = i;
+  link.onpointerenter = () => select(i);
+});
+onkeydown = e => {
+  if (e.key === 'ArrowLeft') select(0);
+  if (e.key === 'ArrowRight') select(1);
+};
+let held = true;
+function poll(){
+  const pad = Array.from(navigator.getGamepads?.() || []).find(Boolean);
+  if (pad) {
+    if (pad.buttons[14]?.pressed || pad.axes[0] < -.55) select(0);
+    if (pad.buttons[15]?.pressed || pad.axes[0] > .55) select(1);
+    const pressed = pad.buttons[0]?.pressed;
+    if (pressed && !held && document.hasFocus()) games[Number(sessionStorage.lastFighter || 0)].click();
+    held = pressed;
+  } else held = false;
+  requestAnimationFrame(poll);
+}
+poll();
+</script>
+</html>

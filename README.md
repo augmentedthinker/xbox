@@ -4,6 +4,8 @@ A couch-first living room retro arcade built for **Microsoft Edge on Xbox** with
 
 Live URL: **https://augmentedthinker.github.io/xbox/**
 
+[Arcade Night](https://augmentedthinker.github.io/xbox/fight/) · [Solar Break](https://augmentedthinker.github.io/xbox/solar-break/) and [Bellbreak](https://augmentedthinker.github.io/xbox/bellbreak/) · 1–2 players. Choose with the D-pad and press A.
+
 ## Included Classics
 
 - **Contra** (NES · 1987 · 1–2P Co-op) — with built-in Turbo Fire on `Y`

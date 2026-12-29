@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="SOLAR BREAK Arcade Fighting Game Cover">
+  <defs>
+    <linearGradient id="skyLeft" x1="0" y1="0" x2="0.45" y2="1">
+      <stop offset="0%" stop-color="#120822"/>
+      <stop offset="36%" stop-color="#5a1c3c"/>
+      <stop offset="72%" stop-color="#cc492a"/>
+      <stop offset="100%" stop-color="#f7a64c"/>
+    </linearGradient>
+    <linearGradient id="skyRight" x1="0.15" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#040713"/>
+      <stop offset="46%" stop-color="#10224a"/>
+      <stop offset="100%" stop-color="#225b84"/>
+    </linearGradient>
+    <radialGradient id="clashGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="20%" stop-color="#ffe58c" stop-opacity="0.88"/>
+      <stop offset="48%" stop-color="#ff6b35" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#2de2e6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sunDisk" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff5c4"/>
+      <stop offset="56%" stop-color="#ffaa3d"/>
+      <stop offset="100%" stop-color="#e33a2f"/>
+    </radialGradient>
+    <linearGradient id="titleGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff8d1"/>
+      <stop offset="46%" stop-color="#ffb242"/>
+      <stop offset="100%" stop-color="#f04224"/>
+    </linearGradient>
+    <linearGradient id="beamCyan" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0%" stop-color="#2de2e6" stop-opacity="0.96"/>
+      <stop offset="55%" stop-color="#9ffbff" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="1"/>
+    </linearGradient>
+    <clipPath id="leftHalf">
+      <polygon points="0,0 715,0 565,720 0,720"/>
+    </clipPath>
+    <clipPath id="rightHalf">
+      <polygon points="715,0 1280,0 1280,720 565,720"/>
+    </clipPath>
+  </defs>
+
+  <!-- Left Half: Dusk Rooftop Kiln -->
+  <g clip-path="url(#leftHalf)">
+    <rect width="1280" height="720" fill="url(#skyLeft)"/>
+    <circle cx="315" cy="365" r="168" fill="url(#sunDisk)" opacity="0.94"/>
+    <rect x="135" y="405" width="360" height="9" fill="#a8322e" opacity="0.44"/>
+    <rect x="135" y="438" width="360" height="13" fill="#8f292c" opacity="0.44"/>
+    <rect x="135" y="476" width="360" height="18" fill="#701f28" opacity="0.46"/>
+    <!-- Far Skyline -->
+    <path d="M0,590 V395 H68 V445 H108 V330 H188 V475 H240 V370 H300 V510 H372 V385 H436 V462 H524 V340 H640 V590 Z" fill="#1b0c22" opacity="0.92"/>
+    <!-- Embers -->
+    <g fill="#ffd166" opacity="0.75">
+      <circle cx="120" cy="490" r="3"/><circle cx="215" cy="420" r="2.5"/><circle cx="460" cy="465" r="3.2"/>
+      <circle cx="380" cy="280" r="2.4"/><circle cx="170" cy="245" r="2.8"/><circle cx="510" cy="310" r="2.2"/>
+    </g>
+    <!-- Swaying Lanterns -->
+    <path d="M-20,110 Q300,196 680,122" fill="none" stroke="#16091b" stroke-width="4"/>
+    <g transform="translate(115,136) rotate(-4)">
+      <ellipse cx="0" cy="24" rx="19" ry="24" fill="#ff6434" stroke="#16091b" stroke-width="2.5"/>
+      <ellipse cx="0" cy="25" rx="9" ry="13" fill="#ffe7a6" opacity="0.85"/>
+      <rect x="-8" y="46" width="16" height="5" fill="#16091b"/>
+      <rect x="-2" y="51" width="4" height="14" fill="#ffd166"/>
+    </g>
+    <g transform="translate(278,158) rotate(5)">
+      <ellipse cx="0" cy="24" rx="18" ry="23" fill="#ff9f43" stroke="#16091b" stroke-width="2.5"/>
+      <ellipse cx="0" cy="25" rx="9" ry="13" fill="#fff0bd" opacity="0.85"/>
+      <rect x="-8" y="45" width="16" height="5" fill="#16091b"/>
+      <rect x="-2" y="50" width="4" height="14" fill="#ffd166"/>
+    </g>
+    <rect x="0" y="586" width="720" height="134" fill="#1a0b20"/>
+    <rect x="0" y="586" width="720" height="4" fill="#ff9f43" opacity="0.9"/>
+  </g>
+
+  <!-- Right Half: Thunder Citadel -->
+  <g clip-path="url(#rightHalf)">
+    <rect width="1280" height="720" fill="url(#skyRight)"/>
+    <path d="M625,586 L685,310 L725,205 L765,310 L815,586 Z" fill="#0d172c"/>
+    <path d="M895,586 L944,340 L974,258 L1004,340 L1054,586 Z" fill="#0d172c"/>
+    <rect x="1118" y="156" width="52" height="430" fill="#111d36" stroke="#2d4b75" stroke-width="3"/>
+    <rect x="1138" y="178" width="12" height="396" fill="#2de2e6" opacity="0.78"/>
+    <ellipse cx="1144" cy="218" rx="58" ry="12" fill="none" stroke="#2de2e6" stroke-width="4"/>
+    <ellipse cx="1144" cy="272" rx="50" ry="10" fill="none" stroke="#fff3b0" stroke-width="3"/>
+    <polyline points="895,0 854,112 910,168 858,295 902,354 846,450" fill="none" stroke="#2de2e6" stroke-width="10" opacity="0.48" stroke-linecap="round"/>
+    <polyline points="895,0 854,112 910,168 858,295 902,354 846,450" fill="none" stroke="#ecffff" stroke-width="3.2" stroke-linecap="round"/>
+    <g stroke="#bfefff" stroke-width="1.6" opacity="0.3">
+      <line x1="780" y1="60" x2="758" y2="128"/><line x1="940" y1="120" x2="918" y2="188"/>
+      <line x1="1060" y1="40" x2="1038" y2="108"/><line x1="840" y1="240" x2="818" y2="308"/>
+      <line x1="1210" y1="210" x2="1188" y2="278"/><line x1="730" y1="360" x2="708" y2="428"/>
+      <line x1="1010" y1="390" x2="988" y2="458"/>
+    </g>
+    <rect x="540" y="586" width="740" height="134" fill="#091224"/>
+    <rect x="540" y="586" width="740" height="4" fill="#2de2e6" opacity="0.9"/>
+  </g>
+
+  <!-- Diagonal Rift Seam -->
+  <line x1="715" y1="0" x2="565" y2="720" stroke="#ffe07d" stroke-width="5" opacity="0.72"/>
+  <line x1="715" y1="0" x2="565" y2="720" stroke="#ffffff" stroke-width="1.8" opacity="0.95"/>
+
+  <!-- KAZE (Left · Dynamic Lunging Ronin Silhouette) -->
+  <g transform="translate(305, 365)">
+    <!-- Sweeping layered crimson scarf -->
+    <path d="M22,-18 Q-95,-72 -255,-18 Q-140,-4 12,18 Z" fill="#f26430" stroke="#0a0611" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M8,6 Q-105,12 -225,74 Q-110,56 18,26 Z" fill="#d4471e" stroke="#0a0611" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M22,-14 Q-70,-38 -180,-8 Q-80,-2 16,6 Z" fill="#ffd166" opacity="0.88"/>
+    <!-- Back leg & front lunging leg (hakama) -->
+    <path d="M-24,78 L-108,214 L-156,220 L-148,200 L-46,72 Z" fill="#170f1c" stroke="#0a0611" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M-4,76 L88,162 L78,220 L122,222 L116,138 L44,70 Z" fill="#211428" stroke="#0a0611" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- Leaning torso & vermilion haori -->
+    <path d="M-12,-28 L56,-14 L42,90 L-36,80 Z" fill="#1c1220" stroke="#0a0611" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M-10,-26 L26,-20 L10,86 L-34,78 Z" fill="#f26430" stroke="#0a0611" stroke-width="3"/>
+    <path d="M-38,76 L46,82 L44,96 L-40,90 Z" fill="#ffd166" stroke="#0a0611" stroke-width="2.5"/>
+    <!-- Sword arm holding hilt -->
+    <path d="M36,-4 L126,10 L122,30 L32,18 Z" fill="#2b1826" stroke="#0a0611" stroke-width="4"/>
+    <circle cx="126" cy="18" r="11" fill="#f0c7a5" stroke="#0a0611" stroke-width="3"/>
+    <!-- Massive curving solar slash crescent -->
+    <path d="M128,-168 Q340,-38 265,168 Q228,12 132,-68 Z" fill="#ff8f3a" opacity="0.92"/>
+    <path d="M148,-146 Q312,-34 252,134 Q224,10 152,-64 Z" fill="#fff7d2"/>
+    <!-- Glass solar katana -->
+    <path d="M116,24 L318,-62 L306,-42 L118,36 Z" fill="#ffd166" stroke="#0a0611" stroke-width="3.2"/>
+    <rect x="108" y="8" width="9" height="32" rx="2" transform="rotate(-22 112 24)" fill="#ffd166" stroke="#0a0611" stroke-width="2.5"/>
+    <!-- Head & wide tilted kasa hat -->
+    <path d="M8,-58 L54,-52 L52,-22 L28,-6 L6,-14 Z" fill="#f0c7a5" stroke="#0a0611" stroke-width="4"/>
+    <polygon points="32,-42 48,-46 46,-36 33,-36" fill="#0d0712"/>
+    <rect x="36" y="-42" width="9" height="4" fill="#ffe07d"/>
+    <path d="M-58,-62 L24,-122 L106,-54 L46,-46 L-18,-48 Z" fill="#241524" stroke="#0a0611" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M-50,-60 Q24,-48 98,-54" fill="none" stroke="#f26430" stroke-width="5.5"/>
+    <circle cx="24" cy="-120" r="6" fill="#ffd166"/>
+  </g>
+
+  <!-- VOLT (Right · Athletic Storm-Breaker Launching Beam) -->
+  <g transform="translate(972, 368)">
+    <!-- Jagged DBZ aura -->
+    <path d="M-42,200 L-96,12 L-54,-52 L-72,-152 L-4,-86 L46,-162 L76,-66 L130,-112 L104,24 L132,148 Z" fill="#2de2e6" opacity="0.34"/>
+    <path d="M-26,180 L-62,18 L-34,-34 L-44,-118 L4,-68 L36,-126 L56,-48 L96,-84 L76,20 L92,126 Z" fill="#fff3b0" opacity="0.24"/>
+    <!-- Flowing sash -->
+    <path d="M32,84 Q138,68 238,128 Q130,118 28,108 Z" fill="#fff3b0" stroke="#0a0611" stroke-width="3.5"/>
+    <!-- Wide power beam toward clash center -->
+    <polygon points="-76,-2 -346,-46 -346,56 -76,34" fill="url(#beamCyan)"/>
+    <polygon points="-76,6 -346,-16 -346,28 -76,24" fill="#ffffff" opacity="0.96"/>
+    <!-- Dynamic planted legs -->
+    <path d="M-26,76 L-108,164 L-120,220 L-76,220 L-62,158 L4,84 Z" fill="#0d1b2f" stroke="#0a0611" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M18,74 L118,174 L138,220 L94,220 L74,162 L-8,82 Z" fill="#11243f" stroke="#0a0611" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- Leaning muscular torso -->
+    <path d="M-46,-20 L34,-28 L42,84 L-32,82 Z" fill="#153254" stroke="#0a0611" stroke-width="4.5" stroke-linejoin="round"/>
+    <polygon points="-34,-18 16,-22 -14,50" fill="#2de2e6" stroke="#0a0611" stroke-width="2.5"/>
+    <circle cx="-12" cy="14" r="9" fill="#fff3b0"/>
+    <!-- Dual-palm beam arms -->
+    <path d="M12,-4 L-84,4 L-84,26 L10,20 Z" fill="#2de2e6" stroke="#0a0611" stroke-width="4"/>
+    <path d="M-12,18 L-90,14 L-90,34 L-10,36 Z" fill="#63f5ff" stroke="#0a0611" stroke-width="3.5"/>
+    <!-- Head & wild layered golden hair -->
+    <path d="M-50,-56 L-2,-58 L2,-20 L-24,-6 L-48,-18 Z" fill="#e8c1a0" stroke="#0a0611" stroke-width="4"/>
+    <polygon points="-44,-44 -28,-46 -30,-37 -43,-38" fill="#0d172c"/>
+    <rect x="-41" y="-44" width="10" height="4" fill="#99fbff"/>
+    <path d="M-50,-52 L-92,-68 L-56,-82 L-82,-124 L-30,-96 L-8,-146 L18,-96 L64,-128 L48,-76 L92,-88 L56,-48 L72,-22 L28,-38 L10,-16 L-10,-42 L-34,-24 Z" fill="#fff3b0" stroke="#0a0611" stroke-width="4.2" stroke-linejoin="round"/>
+    <polygon points="-46,-54 -8,-58 6,-44 -42,-42" fill="#2de2e6"/>
+  </g>
+
+  <!-- Central Energy Clash Starburst -->
+  <circle cx="638" cy="370" r="230" fill="url(#clashGlow)"/>
+  <g stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity="0.92">
+    <line x1="638" y1="225" x2="638" y2="515"/>
+    <line x1="510" y1="370" x2="766" y2="370"/>
+    <line x1="556" y1="286" x2="720" y2="454"/>
+    <line x1="556" y1="454" x2="720" y2="286"/>
+  </g>
+
+  <!-- Crisp Arcade Display Title Lockup -->
+  <g transform="translate(640, 128) skewX(-9)">
+    <text x="0" y="0" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="116" font-weight="900" letter-spacing="6" fill="#090410" stroke="#090410" stroke-width="24" stroke-linejoin="round">SOLAR BREAK</text>
+    <text x="0" y="0" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="116" font-weight="900" letter-spacing="6" fill="url(#titleGrad)" stroke="#1b0a18" stroke-width="6" stroke-linejoin="round">SOLAR BREAK</text>
+  </g>
+
+  <!-- Spacious Bottom Arcade Subtitle Pill -->
+  <g transform="translate(640, 668)">
+    <rect x="-295" y="-23" width="590" height="46" rx="23" fill="#0a0514" opacity="0.88" stroke="#ffae42" stroke-width="2.5"/>
+    <text x="0" y="7" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="20" font-weight="800" letter-spacing="6" fill="#fff2cc">TEAM NEON · ARCADE FIGHTER</text>
+  </g>
+</svg>
