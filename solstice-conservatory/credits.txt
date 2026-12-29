@@ -1,0 +1,19 @@
+SOLSTICE · Room 01: The Sunlit Conservatory
+
+Christopher · concept, direction & playtest
+Neon (Filament) · architecture, HDRI/PBR lighting, Xbox Edge controller, camera & publish
+Helium (Atrium) · hero vignettes, brass armillary, stone water trough, sword ferns, ivy & explorer character
+Sunny (Solarium) · procedural ambient water, conservatory breeze & surface-aware footsteps/foley
+Carbon (Vault) · independent outside-eyes visual & playtest critique
+
+Three.js r185 & HDRLoader (MIT, see lib/THREE-LICENSE.txt).
+CC0 PBR surface scans & golden-hour HDRI environment from Poly Haven:
+- stone_wall: https://polyhaven.com/a/stone_brick_wall_001
+- oak_planks: https://polyhaven.com/a/weathered_brown_planks
+- terracotta: https://polyhaven.com/a/square_floor
+- wood_table: https://polyhaven.com/a/wood_table_worn
+- cast_iron: https://polyhaven.com/a/metal_plate_02
+- rug: https://polyhaven.com/a/dirty_carpet
+- leather: https://polyhaven.com/a/brown_leather
+- trough_stone: https://polyhaven.com/a/sandstone_blocks_05
+- golden_hour HDRI: https://polyhaven.com/a/spruit_sunrise

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>SOLSTICE · Room 01 — The Sunlit Conservatory</title>
+  <meta name="description" content="A photorealistic golden-hour stone and cast-iron botanical conservatory built for Xbox Edge and browser exploration." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231b1a17'/><circle cx='16' cy='16' r='8' fill='none' stroke='%23d8ac62' stroke-width='2.2'/><circle cx='16' cy='16' r='2.5' fill='%23f5d491'/></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="stage">
+    <canvas id="scene-canvas" aria-label="Solstice — The Sunlit Conservatory 3D scene"></canvas>
+
+    <!-- Subtle loading veil while PBR textures & golden-hour HDRI warm up -->
+    <div id="loader" class="loader" role="status" aria-live="polite">
+      <div class="loader-backdrop"></div>
+      <div class="loader-card">
+        <div class="eyebrow">SOLSTICE · ROOM 01</div>
+        <h1>The Sunlit Conservatory</h1>
+        <p class="loader-sub">Warming limestone, weathered oak, brass &amp; late-afternoon light…</p>
+        <div class="loader-bar"><div id="loader-fill" class="loader-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- Whisper-quiet HUD -->
+    <header id="hud-top" class="hud-top">
+      <div class="brand-whisper">
+        <span class="brand-title">SOLSTICE</span>
+        <span class="brand-sep">·</span>
+        <span class="brand-room">Room 01 · The Sunlit Conservatory</span>
+        <span id="gamepad-pill" class="gamepad-pill" hidden>Xbox Controller Ready</span>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-camera" class="hud-btn" type="button" title="Toggle 3rd-Person / 1st-Person (Y / V)">
+          <span class="glyph">Y</span><span id="btn-camera-label">3rd Person</span>
+        </button>
+        <button id="btn-concept" class="hud-btn" type="button" title="Compare Target Concept Image (RB / C)">
+          <span class="glyph">RB</span><span>Concept</span>
+        </button>
+        <button id="btn-audio" class="hud-btn" type="button" title="Toggle Ambient Audio (M)">
+          <span class="glyph">M</span><span id="btn-audio-label">Sound On</span>
+        </button>
+        <button id="btn-help" class="hud-btn" type="button" title="Controls & Quality (Start / Esc)">
+          <span class="glyph">≡</span><span>Controls</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Focus zoom vignette ring (subtle, appears only on LT / Right-Click) -->
+    <div id="zoom-indicator" class="zoom-indicator" hidden>INSPECT ZOOM</div>
+
+    <!-- Contextual interact prompt -->
+    <div id="interact-prompt" class="interact-prompt" hidden>
+      <span class="glyph glyph-a">A</span>
+      <span id="interact-prompt-text">Test the Brass Lock-Bar</span>
+      <span class="key-hint">or E</span>
+    </div>
+
+    <!-- Quiet field-note card on inspect -->
+    <aside id="inspect-card" class="inspect-card" hidden aria-live="polite">
+      <div class="inspect-header">
+        <span id="inspect-title" class="inspect-title">The Terrace Threshold</span>
+        <button id="inspect-close" class="inspect-close" type="button" aria-label="Close note">✕</button>
+      </div>
+      <p id="inspect-detail" class="inspect-detail"></p>
+    </aside>
+
+    <!-- Subtle bottom-right control legend whisper -->
+    <div id="controls-whisper" class="controls-whisper">
+      <span><kbd>LS</kbd>/<kbd>WASD</kbd> Walk</span>
+      <span><kbd>RS</kbd>/<kbd>Drag</kbd> Look</span>
+      <span><kbd>LT</kbd>/<kbd>R-Click</kbd> Zoom</span>
+      <span><kbd>Y</kbd>/<kbd>V</kbd> View</span>
+    </div>
+
+    <!-- Target Concept Comparison Overlay (RB / C) -->
+    <div id="concept-modal" class="overlay-modal" hidden>
+      <div class="modal-sheet concept-sheet">
+        <div class="modal-head">
+          <div>
+            <div class="eyebrow">VISUAL NORTH STAR</div>
+            <h2>Target Concept Keyframe</h2>
+          </div>
+          <button id="concept-close" class="hud-btn" type="button"><span class="glyph">B</span><span>Close</span></button>
+        </div>
+        <figure class="concept-figure">
+          <img src="concept.jpg" alt="Target concept keyframe of Solstice — The Sunlit Conservatory" />
+          <figcaption>
+            Generated concept target for <strong>SOLSTICE · Room 01</strong> — golden-hour limestone &amp; wrought-iron conservatory, oak &amp; damp terracotta floor, stone water trough, brass armillary desk, explorer with hip lantern, and sealed terrace doors overlooking a sunlit ruined valley.
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- Pause / Controls / Quality Drawer (Start / Esc) -->
+    <div id="help-modal" class="overlay-modal" hidden>
+      <div class="modal-sheet help-sheet">
+        <div class="modal-head">
+          <div>
+            <div class="eyebrow">SOLSTICE · ROOM 01</div>
+            <h2>Controls &amp; Studio Quality</h2>
+          </div>
+          <button id="help-close" class="hud-btn" type="button"><span class="glyph">B</span><span>Resume</span></button>
+        </div>
+
+        <div class="help-grid">
+          <div class="help-col">
+            <h3>Xbox Controller</h3>
+            <ul class="key-list">
+              <li><span class="glyph">LS</span><span>Walk / stroll smoothly</span></li>
+              <li><span class="glyph">RS</span><span>Orbit / look around</span></li>
+              <li><span class="glyph">LT</span><span>Hold for close-inspect zoom</span></li>
+              <li><span class="glyph">A</span><span>Inspect object or test door lock</span></li>
+              <li><span class="glyph">Y</span><span>Toggle 3rd-Person / 1st-Person</span></li>
+              <li><span class="glyph">RB</span><span>Compare target concept image</span></li>
+              <li><span class="glyph">≡</span><span>Controls &amp; quality menu</span></li>
+            </ul>
+          </div>
+          <div class="help-col">
+            <h3>Keyboard &amp; Mouse</h3>
+            <ul class="key-list">
+              <li><span class="glyph">WASD</span><span>Walk (Shift for slow stroll)</span></li>
+              <li><span class="glyph">Drag</span><span>Click-drag or click canvas to look</span></li>
+              <li><span class="glyph">RMB</span><span>Hold Right-Click or Scroll to zoom</span></li>
+              <li><span class="glyph">E</span><span>Inspect nearest highlight</span></li>
+              <li><span class="glyph">V</span><span>Toggle 3rd-Person / 1st-Person</span></li>
+              <li><span class="glyph">C</span><span>Compare target concept image</span></li>
+              <li><span class="glyph">M</span><span>Mute / unmute room audio</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="quality-row">
+          <div class="quality-info">
+            <strong>Render Detail</strong>
+            <span>High keeps full crisp shadows &amp; sharp resolution; Balanced eases load on older displays.</span>
+          </div>
+          <div class="quality-toggle">
+            <button id="q-high" class="hud-btn active" type="button"><span class="glyph">X</span><span>High</span></button>
+            <button id="q-balanced" class="hud-btn" type="button">Balanced</button>
+          </div>
+        </div>
+
+        <p class="credits-note">
+          Built by <strong>Team Neon</strong> (Neon · Filament, Helium · Atrium, Sunny · Solarium, Carbon · Vault).
+          Three.js r185 + CC0 Poly Haven PBR scans &amp; golden-hour HDRI.
+        </p>
+      </div>
+    </div>
+
+    <!-- Subtle mobile touch controls (only shown on touch devices) -->
+    <div id="touch-controls" class="touch-controls" hidden>
+      <div id="touch-stick-base" class="touch-stick-base">
+        <div id="touch-stick-knob" class="touch-stick-knob"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./lib/three.module.min.js"
+      }
+    }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
