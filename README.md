@@ -1,23 +1,28 @@
-# Xbox Arcade
+# Living Room · Augmented Thinker Xbox Hub
 
-A couch-first living room retro arcade built for **Microsoft Edge on Xbox** with native **Xbox 360 / One / Series** controller support.
+A single pinned, zero-typing couch launcher built for **Microsoft Edge on Xbox** with native **Xbox Controller** navigation across our original 3D rooms, spatial audio spaces, arcade fighters, and retro classics.
 
 Live URL: **https://augmentedthinker.github.io/xbox/**
 
-[Arcade Night](https://augmentedthinker.github.io/xbox/fight/) · [Solar Break](https://augmentedthinker.github.io/xbox/solar-break/) and [Bellbreak](https://augmentedthinker.github.io/xbox/bellbreak/) · 1–2 players. Choose with the D-pad and press A.
+## Included Experiences
 
-## Included Classics
+- **Resonance Hall** *(On the Bench)* — Walkable 3D spatial listening room with HRTF speakers, local binaural tracks, and Quest 2 WebXR (`https://augmentedthinker.github.io/resonance-hall/`)
+- **SOLSTICE · Room 01** — Golden-hour sunlit botanical conservatory (`solstice-conservatory/`)
+- **Sounding · The Narrows** — Underwater observation cabin 18 m below the surface (`sounding/`)
+- **PERIHELION (Build 10)** — 6-sector music-synced 3D arena shooter (`perihelion/`)
+- **Dungeon Quest** — 3-act 3D fantasy RPG & WebXR opening (`https://augmentedthinker.github.io/dungeon-quest/`)
+- **Arcade Night** — *Solar Break* & *Bellbreak* 1–2P local fighters (`fight/`)
+- **Retro Arcade** — 5-console couch arcade (NES, SNES, Sega Genesis, Master System, Classic PC) preserved at `retro.html`
 
-- **Contra** (NES · 1987 · 1–2P Co-op) — with built-in Turbo Fire on `Y`
-- **Street Fighter II Turbo** (SNES · 1993 · 1–2P Versus) — Xbox 6-Button & Classic SNES layouts + 12-Fighter Move List
-- **The Legend of Zelda: A Link to the Past** (SNES · 1991 · 1P Adventure) — 1:1 SNES diamond layout + Save States
-- **Sonic the Hedgehog 2** (Sega Genesis · 1992 · 1–2P Co-op / VS) — Player 2 controls Tails
+## Adding a New Experience
+
+Edit `catalog.js` (place the newest build at index `0` with `bench: true`) and bump `?v=N` on `catalog.js` in `index.html`.
 
 ## Xbox Browser Controls
 
-- **On the Shelf:** Browse games with D-Pad / Left Stick, press `A` to launch, `X` for Controls, `Y` (or top-right button in Browse Controls) for Fullscreen.
-- **In-Game Quick Menu:** Hold **BACK + START** (or click **L3 + R3**) to Save State, Load State, Switch Games, toggle CRT Scanlines, swap P1/P2, or return to the Shelf without leaving Fullscreen.
-- **Zero Memory Leaks:** Switching games or returning to the Shelf cleanly unloads the active WebAssembly core.
+- **On the Launcher:** D-Pad or Left Stick to browse, **`A`** to launch, **`X`** for Controls & Details, **`Y`** for Fullscreen, **`LB`** to jump back to *On the Bench*.
+- **In Xbox Edge:** Press **Menu (≡)** → **Use game controls** so thumbsticks drive the experience directly; use Edge’s Back button to return to the Living Room Hub.
+- **Retro Arcade (`retro.html`):** Press **`B`** from the Consoles screen to return to the Living Room Hub, or hold **BACK + START** (or **L3 + R3**) in-game for Save States and CRT scanlines.
 
 ## Classic PC
 
