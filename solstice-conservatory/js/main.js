@@ -1,8 +1,10 @@
 import * as THREE from '../lib/three.module.min.js';
-import { HDRLoader } from '../lib/HDRLoader.js';
-import { buildConservatory } from './room.js';
-import { buildPropsAndFoliage, buildExplorer } from './props.js';
-import { createConservatoryAudio } from './audio.js';
+import { buildConservatory } from './room.js?v=2';
+import { buildPropsAndFoliage, buildExplorer } from './props.js?v=2';
+import { createConservatoryAudio } from './audio.js?v=2';
+
+const IS_XBOX = /xbox/i.test(navigator.userAgent || '');
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
 
 const TEXTURE_KEYS = [
   'stone_wall',
@@ -49,28 +51,33 @@ const touchControls = document.getElementById('touch-controls');
 const touchStickBase = document.getElementById('touch-stick-base');
 const touchStickKnob = document.getElementById('touch-stick-knob');
 
-// Renderer setup (Photoreal ACES Filmic + PCFSoft shadows)
+// Renderer setup (Photoreal ACES Filmic + lean Xbox-Edge-safe shadows)
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: true,
+  antialias: !IS_XBOX,
   powerPreference: 'high-performance',
 });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.06;
+renderer.toneMappingExposure = 1.08;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+if (IS_XBOX) {
+  // Bake static skylight/arch shadows once, and only refresh periodically while walking
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+}
 
-let qualityMode = 'high';
+let qualityMode = IS_XBOX ? 'balanced' : 'high';
 function applyQuality(mode) {
   qualityMode = mode;
-  const maxDpr = mode === 'high' ? 1.75 : 1.15;
+  const maxDpr = IS_XBOX ? 1.0 : (mode === 'high' ? 1.5 : 1.0);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   qHigh.classList.toggle('active', mode === 'high');
   qBalanced.classList.toggle('active', mode === 'balanced');
 }
-applyQuality('high');
+applyQuality(qualityMode);
 
 // Scene & Camera
 const scene = new THREE.Scene();
@@ -95,20 +102,70 @@ function ensureAudioUnlocked() {
 
 // Progress tracker
 let loadedAssets = 0;
-const totalAssets = TEXTURE_KEYS.length * 3 + 1;
-function bumpProgress() {
+const totalAssets = TEXTURE_KEYS.length * 3 + 2;
+function bumpProgress(label) {
   loadedAssets++;
-  const pct = Math.min(100, Math.round((loadedAssets / totalAssets) * 100));
-  loaderFill.style.width = `${Math.max(12, pct)}%`;
+  const pct = Math.min(82, Math.round((loadedAssets / totalAssets) * 82));
+  loaderFill.style.width = `${Math.max(10, pct)}%`;
+  if (label) {
+    const sub = loaderEl.querySelector('.loader-sub');
+    if (sub) sub.textContent = label;
+  }
 }
 
-// Load Poly Haven PBR texture sets + golden-hour HDRI
+// Build a lightweight LDR golden-hour sky environment map (avoids 1.5MB float HDR / HalfFloatType hangs on Xbox Edge)
+function buildGoldenHourEnvMap() {
+  try {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0.0, '#6a89a8');
+    g.addColorStop(0.32, '#c8b496');
+    g.addColorStop(0.52, '#f8d294');
+    g.addColorStop(0.62, '#a8845c');
+    g.addColorStop(1.0, '#3a2d21');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 128);
+    // Warm golden sun disk in upper east-northeast sky
+    const sun = ctx.createRadialGradient(184, 46, 2, 184, 46, 44);
+    sun.addColorStop(0.0, 'rgba(255, 246, 214, 1.0)');
+    sun.addColorStop(0.35, 'rgba(255, 216, 148, 0.85)');
+    sun.addColorStop(1.0, 'rgba(255, 200, 120, 0.0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, 256, 128);
+
+    const envCanvasTex = new THREE.CanvasTexture(c);
+    envCanvasTex.mapping = THREE.EquirectangularReflectionMapping;
+    envCanvasTex.colorSpace = THREE.SRGBColorSpace;
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envRT = pmrem.fromEquirectangular(envCanvasTex);
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = 0.72;
+    pmrem.dispose();
+    envCanvasTex.dispose();
+  } catch (_) {
+    // Graceful fallback: directional + hemisphere sunlight still illuminates the room cleanly
+  }
+}
+
+// Load Poly Haven 512px PBR texture sets in gentle batches with per-file timeout so Edge never stalls
 async function loadAllAssets() {
   const texLoader = new THREE.TextureLoader();
-  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const maxAniso = IS_XBOX ? 2 : Math.min(4, renderer.capabilities.getMaxAnisotropy());
 
   const loadTex = (url, isSRGB) =>
     new Promise((resolve) => {
+      let settled = false;
+      const done = (tex) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        bumpProgress();
+        resolve(tex);
+      };
+      const timer = setTimeout(() => done(null), 6500);
       texLoader.load(
         url,
         (tex) => {
@@ -116,80 +173,39 @@ async function loadAllAssets() {
           tex.wrapT = THREE.RepeatWrapping;
           tex.anisotropy = maxAniso;
           if (isSRGB) tex.colorSpace = THREE.SRGBColorSpace;
-          bumpProgress();
-          resolve(tex);
+          done(tex);
         },
         undefined,
-        () => {
-          bumpProgress();
-          resolve(null);
-        }
+        () => done(null)
       );
     });
 
   const textures = {};
-  const jobs = [];
+  const tasks = [];
   for (const key of TEXTURE_KEYS) {
     textures[key] = {};
-    jobs.push(
-      loadTex(`textures/${key}_diff.jpg`, true).then((t) => {
-        textures[key].map = t;
-      })
-    );
-    jobs.push(
-      loadTex(`textures/${key}_nor_gl.jpg`, false).then((t) => {
-        textures[key].normalMap = t;
-      })
-    );
-    jobs.push(
-      loadTex(`textures/${key}_arm.jpg`, false).then((t) => {
-        textures[key].armMap = t;
-      })
-    );
+    tasks.push(() => loadTex(`textures/${key}_diff.jpg?v=2`, true).then((t) => { textures[key].map = t; }));
+    tasks.push(() => loadTex(`textures/${key}_nor_gl.jpg?v=2`, false).then((t) => { textures[key].normalMap = t; }));
+    tasks.push(() => loadTex(`textures/${key}_arm.jpg?v=2`, false).then((t) => { textures[key].armMap = t; }));
   }
 
-  // Load 1K Golden-Hour HDRI for true HDR PMREM reflections + crisp 3K sky panorama for crystal-clear windows!
-  const skyBgPromise = loadTex('textures/exterior_sky_hd.jpg', true).then((skyTex) => {
-    if (skyTex) {
-      skyTex.mapping = THREE.EquirectangularReflectionMapping;
-      scene.background = skyTex;
-      scene.backgroundBlurriness = 0.0;
-      scene.backgroundIntensity = 1.04;
-      if (scene.backgroundRotation) scene.backgroundRotation.y = 1.35;
-    }
-    return skyTex;
-  });
+  // Run in batches of 6 and yield a frame between batches so Xbox Edge UI stays responsive
+  for (let i = 0; i < tasks.length; i += 6) {
+    await Promise.all(tasks.slice(i, i + 6).map((fn) => fn()));
+    await nextFrame();
+  }
 
-  const hdrPromise = new Promise((resolve) => {
-    const hdrLoader = new HDRLoader();
-    hdrLoader.load(
-      'textures/golden_hour.hdr',
-      (hdrTex) => {
-        hdrTex.mapping = THREE.EquirectangularReflectionMapping;
-        const pmrem = new THREE.PMREMGenerator(renderer);
-        pmrem.compileEquirectangularShader();
-        const envRT = pmrem.fromEquirectangular(hdrTex);
-        scene.environment = envRT.texture;
-        scene.environmentIntensity = 0.65;
-        if (scene.environmentRotation) scene.environmentRotation.y = 1.35;
-        if (!scene.background || scene.background.isColor) {
-          scene.background = hdrTex;
-          scene.backgroundBlurriness = 0.0;
-          if (scene.backgroundRotation) scene.backgroundRotation.y = 1.35;
-        }
-        pmrem.dispose();
-        bumpProgress();
-        resolve(true);
-      },
-      undefined,
-      () => {
-        bumpProgress();
-        resolve(false);
-      }
-    );
-  });
+  const skyTex = await loadTex('textures/exterior_sky_hd.jpg?v=2', true);
+  if (skyTex) {
+    skyTex.mapping = THREE.EquirectangularReflectionMapping;
+    scene.background = skyTex;
+    scene.backgroundBlurriness = 0.0;
+    scene.backgroundIntensity = 1.04;
+    if (scene.backgroundRotation) scene.backgroundRotation.y = 1.35;
+  }
 
-  await Promise.all([...jobs, skyBgPromise, hdrPromise]);
+  buildGoldenHourEnvMap();
+  bumpProgress();
   return textures;
 }
 
@@ -607,20 +623,47 @@ function lerpAngle(a, b, t) {
   return a + diff * t;
 }
 
-// Main boot
+// Main boot (staged with frame yields + error recovery so Xbox Edge UI never freezes)
 async function init() {
-  const textures = await loadAllAssets();
+  const setLoaderStep = (pct, msg) => {
+    loaderFill.style.width = `${pct}%`;
+    const sub = loaderEl.querySelector('.loader-sub');
+    if (sub && msg) sub.textContent = msg;
+  };
 
-  roomApi = buildConservatory(scene, textures);
-  propsApi = buildPropsAndFoliage(scene, textures);
-  explorerApi = buildExplorer(textures);
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    const sub = loaderEl.querySelector('.loader-sub');
+    if (sub) sub.textContent = 'WebGL graphics context was interrupted. Press Back or reload to retry.';
+    loaderEl.classList.remove('hidden');
+  });
 
-  explorerApi.group.position.copy(state.pos);
-  explorerApi.group.rotation.y = state.playerYaw;
-  scene.add(explorerApi.group);
+  try {
+    const textures = await loadAllAssets();
 
-  allColliders = [...roomApi.colliders, ...propsApi.colliders];
-  allInteractables = [...roomApi.interactables, ...propsApi.interactables];
+    setLoaderStep(86, 'Raising limestone arches & skylight…');
+    await nextFrame();
+    roomApi = buildConservatory(scene, textures);
+
+    setLoaderStep(92, 'Placing ferns, brass desk & water trough…');
+    await nextFrame();
+    propsApi = buildPropsAndFoliage(scene, textures);
+
+    setLoaderStep(96, 'Preparing explorer & camera…');
+    await nextFrame();
+    explorerApi = buildExplorer(textures);
+
+    explorerApi.group.position.copy(state.pos);
+    explorerApi.group.rotation.y = state.playerYaw;
+    scene.add(explorerApi.group);
+
+    allColliders = [...roomApi.colliders, ...propsApi.colliders];
+    allInteractables = [...roomApi.interactables, ...propsApi.interactables];
+  } catch (err) {
+    const sub = loaderEl.querySelector('.loader-sub');
+    if (sub) sub.textContent = `Could not start 3D scene (${err?.message || 'WebGL error'}). Use Back to return to Living Room.`;
+    return;
+  }
 
   // Expose QA & verification API for headless Chromium & Carbon's independent critique
   window.__SOLSTICE__ = {
@@ -668,6 +711,7 @@ async function init() {
   loaderEl.classList.add('hidden');
 
   let lastTime = performance.now();
+  let frameCount = 0;
   const smoothCamPos = new THREE.Vector3(-0.05, 1.65, 4.05);
   const smoothLookAt = new THREE.Vector3(-0.15, 1.38, -2.5);
 
@@ -889,6 +933,10 @@ async function init() {
       audio.update(dt, state.pos, TROUGH_POS, state.speed, surface);
     } catch (_) {}
 
+    frameCount++;
+    if (IS_XBOX && (frameCount <= 2 || (state.speed > 0.08 && frameCount % 3 === 0))) {
+      renderer.shadowMap.needsUpdate = true;
+    }
     renderer.render(scene, camera);
   }
 

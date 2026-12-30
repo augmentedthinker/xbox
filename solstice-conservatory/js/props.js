@@ -102,10 +102,10 @@ function makePBR(entry, opts = {}) {
     params.bumpScale = bumpScale;
   }
 
+  // Lean MeshStandardMaterial (avoids heavy MeshPhysicalMaterial clearcoat D3D11 FXC shader stalls on Xbox Edge)
   if (clearcoat > 0) {
-    params.clearcoat = clearcoat;
-    params.clearcoatRoughness = clearcoatRoughness;
-    return new THREE.MeshPhysicalMaterial(params);
+    params.roughness = Math.max(0.08, (params.roughness ?? 0.5) * (1 - clearcoat * 0.35));
+    params.envMapIntensity = (params.envMapIntensity ?? 1.0) + clearcoat * 0.35;
   }
   return new THREE.MeshStandardMaterial(params);
 }
@@ -183,7 +183,7 @@ function heightToNormalCanvas(heights, w, h, strength = 2.6) {
 
 // 1. Lush emerald conservatory sword fern PBR atlas (alpha cutout + edge dilation)
 function buildFernTextures() {
-  const W = 512, H = 1024;
+  const W = 256, H = 512;
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = W; colorCanvas.height = H;
   const ctx = colorCanvas.getContext('2d');
@@ -209,10 +209,10 @@ function buildFernTextures() {
     const t = i / (pairs - 1); // 0 = base, 1 = tip
     const env = Math.pow(Math.sin(Math.pow(t, 0.72) * Math.PI * 0.985), 0.65);
     const maxLen = (W * 0.44) * Math.max(0.11, env) * (0.94 + rng() * 0.12);
-    const maxWid = (26 - t * 14) * (0.85 + 0.3 * env);
+    const maxWid = (13 - t * 7) * (0.85 + 0.3 * env);
 
     for (const side of [-1, 1]) {
-      const yOffset = side > 0 ? -9 : 0;
+      const yOffset = side > 0 ? -4.5 : 0;
       const py = lerp(baseY, tipY, t) + yOffset;
       const sweep = lerp(-0.18, 0.52, t) + (rng() - 0.5) * 0.05;
       const tipX = cx + side * Math.cos(sweep) * maxLen;
@@ -330,7 +330,7 @@ function buildFernTextures() {
   }
   const colorCopy = ctx.createImageData(W, H);
   colorCopy.data.set(img.data);
-  dilateAlphaRGB(colorCopy, W, H, 10);
+  dilateAlphaRGB(colorCopy, W, H, 2);
   // Restore original alpha mask so cutout shape stays razor-sharp
   for (let p = 0; p < W * H; p++) {
     colorCopy.data[p * 4 + 3] = alphaMask[p];
@@ -347,7 +347,7 @@ function buildFernTextures() {
 
 // 2. Broadleaf conservatory tropical leaf PBR (for back-left tall potted plant in concept.jpg)
 function buildBroadLeafTextures() {
-  const W = 256, H = 512;
+  const W = 128, H = 256;
   const cc = document.createElement('canvas'); cc.width = W; cc.height = H;
   const ctx = cc.getContext('2d');
   ctx.clearRect(0, 0, W, H);
@@ -401,7 +401,7 @@ function buildBroadLeafTextures() {
     }
   }
   const dil = ctx.createImageData(W, H); dil.data.set(img.data);
-  dilateAlphaRGB(dil, W, H, 8);
+  dilateAlphaRGB(dil, W, H, 2);
   for (let p = 0; p < W * H; p++) dil.data[p * 4 + 3] = alphaMask[p];
   ctx.putImageData(dil, 0, 0);
 
@@ -413,7 +413,7 @@ function buildBroadLeafTextures() {
 
 // 3. Three-lobed glossy English ivy leaf texture (for climbing vines & low pot)
 function buildIvyLeafTexture() {
-  const S = 128;
+  const S = 64;
   const cc = document.createElement('canvas'); cc.width = S; cc.height = S;
   const ctx = cc.getContext('2d');
   ctx.clearRect(0, 0, S, S);
@@ -453,7 +453,7 @@ function buildIvyLeafTexture() {
   const img = ctx.getImageData(0, 0, S, S);
   const alphaMask = new Uint8Array(S * S);
   for (let p = 0; p < S * S; p++) alphaMask[p] = img.data[p * 4 + 3];
-  dilateAlphaRGB(img, S, S, 6);
+  dilateAlphaRGB(img, S, S, 2);
   for (let p = 0; p < S * S; p++) img.data[p * 4 + 3] = alphaMask[p];
   ctx.putImageData(img, 0, 0);
 
@@ -463,8 +463,9 @@ function buildIvyLeafTexture() {
 // 4. Aged sepia cartographic parchment map (valley ruins & conservatory plan!)
 function buildParchmentMapTexture() {
   const W = 1024, H = 768;
-  const cc = document.createElement('canvas'); cc.width = W; cc.height = H;
+  const cc = document.createElement('canvas'); cc.width = 512; cc.height = 384;
   const ctx = cc.getContext('2d');
+  ctx.scale(0.5, 0.5);
   const rng = makeRng(77188);
 
   // Base aged vellum
@@ -696,7 +697,7 @@ function buildRugPatternTexture(baseImg) {
 
 // 10. Animated water ripple normal canvas (non-orthogonal organic wave harmonics — zero grid waffle!)
 function buildWaterNormalMap() {
-  const S = 256;
+  const S = 128;
   const h = new Float32Array(S * S);
   // Seven non-orthogonal tileable integer-frequency wave vectors for organic rippling water
   const waves = [
@@ -1064,28 +1065,25 @@ export function buildPropsAndFoliage(scene, textures = {}) {
   });
 
   const fernTex = buildFernTextures();
-  const fernMat = new THREE.MeshPhysicalMaterial({
+  const fernMat = new THREE.MeshStandardMaterial({
     map: fernTex.map,
     normalMap: fernTex.normalMap,
     normalScale: new THREE.Vector2(0.85, 0.85),
     roughnessMap: fernTex.roughnessMap,
-    roughness: 0.82,
+    roughness: 0.72,
     metalness: 0.0,
-    clearcoat: 0.16,
-    clearcoatRoughness: 0.32,
     alphaTest: 0.38,
     side: THREE.DoubleSide,
     vertexColors: true,
   });
 
   const broadTex = buildBroadLeafTextures();
-  const broadLeafMat = new THREE.MeshPhysicalMaterial({
+  const broadLeafMat = new THREE.MeshStandardMaterial({
     map: broadTex.map,
     normalMap: broadTex.normalMap,
     normalScale: new THREE.Vector2(0.7, 0.7),
-    roughness: 0.42,
-    clearcoat: 0.25,
-    clearcoatRoughness: 0.28,
+    roughness: 0.38,
+    metalness: 0.0,
     alphaTest: 0.38,
     side: THREE.DoubleSide,
   });
@@ -1481,9 +1479,9 @@ export function buildPropsAndFoliage(scene, textures = {}) {
   // --- Glass Inkwell & Feather Quill ---
   const inkGroup = new THREE.Group();
   inkGroup.position.set(-2.90, dH, 0.20);
-  const inkGlassMat = new THREE.MeshPhysicalMaterial({
-    color: 0x182226, roughness: 0.06, metalness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.06,
-    transparent: true, opacity: 0.86,
+  const inkGlassMat = new THREE.MeshStandardMaterial({
+    color: 0x182226, roughness: 0.08, metalness: 0.22,
+    transparent: true, opacity: 0.86, envMapIntensity: 1.4,
   });
   const inkBody = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.042, 8), inkGlassMat);
   inkBody.position.y = 0.021; inkBody.castShadow = true; inkGroup.add(inkBody);
@@ -1535,8 +1533,8 @@ export function buildPropsAndFoliage(scene, textures = {}) {
   // --- Glazed Ceramic Mug with Faint Rising Warm Steam ---
   const mugGroup = new THREE.Group();
   mugGroup.position.set(-2.30, dH, -0.30);
-  const mugMat = new THREE.MeshPhysicalMaterial({
-    color: 0xa4947e, roughness: 0.26, metalness: 0.0, clearcoat: 0.65, clearcoatRoughness: 0.18,
+  const mugMat = new THREE.MeshStandardMaterial({
+    color: 0xa4947e, roughness: 0.22, metalness: 0.04, envMapIntensity: 1.1,
   });
   const mugPts = [
     new THREE.Vector2(0.0, 0.0),
@@ -1646,16 +1644,15 @@ export function buildPropsAndFoliage(scene, textures = {}) {
   const waterNormTex = buildWaterNormalMap();
   const waterGeo = new THREE.PlaneGeometry(innerW - 0.01, innerL - 0.01, 24, 34);
   const waterBasePos = new Float32Array(waterGeo.attributes.position.array);
-  const waterMat = new THREE.MeshPhysicalMaterial({
+  const waterMat = new THREE.MeshStandardMaterial({
     color: 0x162624,
-    roughness: 0.05,
-    metalness: 0.18,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
+    roughness: 0.06,
+    metalness: 0.24,
     normalMap: waterNormTex,
     normalScale: new THREE.Vector2(0.32, 0.32),
     transparent: true,
     opacity: 0.90,
+    envMapIntensity: 1.5,
   });
   const waterMesh = new THREE.Mesh(waterGeo, waterMat);
   waterMesh.rotation.x = -Math.PI * 0.5;
@@ -1702,18 +1699,17 @@ export function buildPropsAndFoliage(scene, textures = {}) {
     new THREE.Vector3(impactLocalX + 0.03, 0.71, 0),
     new THREE.Vector3(impactLocalX, waterY - 0.01, 0),
   ]);
-  const streamMat = new THREE.MeshPhysicalMaterial({
+  const streamMat = new THREE.MeshStandardMaterial({
     color: 0xe6f6fa,
     emissive: 0x4b7078,
     emissiveIntensity: 0.34,
-    roughness: 0.05,
-    metalness: 0.12,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
+    roughness: 0.06,
+    metalness: 0.16,
     transparent: true,
     opacity: 0.78,
     normalMap: cloneTex(waterNormTex, 1.5, 4.0, false),
     normalScale: new THREE.Vector2(0.55, 0.55),
+    envMapIntensity: 1.4,
   });
   const streamOuter = new THREE.Mesh(new THREE.TubeGeometry(streamCurve, 18, 0.014, 10, false), streamMat);
   troughGroup.add(streamOuter);

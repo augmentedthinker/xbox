@@ -989,15 +989,13 @@ export function buildConservatory(scene, textures) {
     metalness: 0.92,
   });
 
-  const glassMat = new THREE.MeshPhysicalMaterial({
+  const glassMat = new THREE.MeshStandardMaterial({
     color: 0xfff8ec,
     transparent: true,
     opacity: 0.20,
-    roughness: 0.12,
-    metalness: 0.05,
-    reflectivity: 0.85,
-    clearcoat: 0.9,
-    clearcoatRoughness: 0.10,
+    roughness: 0.10,
+    metalness: 0.14,
+    envMapIntensity: 1.4,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
@@ -1026,14 +1024,13 @@ export function buildConservatory(scene, textures) {
   // Glossy damp water-splash sheen on the terracotta tiles beside the stone trough
   const splashSheen = new THREE.Mesh(
     new THREE.CircleGeometry(1.15, 28),
-    new THREE.MeshPhysicalMaterial({
+    new THREE.MeshStandardMaterial({
       color: 0x704230,
       transparent: true,
       opacity: 0.22,
       roughness: 0.08,
-      metalness: 0.08,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.05,
+      metalness: 0.14,
+      envMapIntensity: 1.4,
       depthWrite: false,
     })
   );
@@ -1237,7 +1234,7 @@ export function buildConservatory(scene, textures) {
   sunLight.position.set(9.5, 11.2, -11.5);
   sunLight.target.position.set(-0.9, 0.4, 0.6);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.mapSize.set(1024, 1024);
   sunLight.shadow.camera.near = 3.0;
   sunLight.shadow.camera.far = 30.0;
   sunLight.shadow.camera.left = -7.2;
