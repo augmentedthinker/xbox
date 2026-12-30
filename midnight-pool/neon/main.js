@@ -32,21 +32,31 @@ function showFatalLoader(msg) {
   loaderEl.classList.remove('hidden');
 }
 
-// Renderer tuned strictly for Xbox One Edge (capped drawing buffer <= 1280x720 on Xbox even on 4K TVs!)
+// Renderer tuned strictly for Xbox One Edge with safe fallback ladder (stencil: false saves VRAM!)
 let renderer = null;
-try {
-  renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: !IS_XBOX,
-    powerPreference: 'high-performance',
-  });
-} catch (err) {
-  showFatalLoader(`WebGL graphics unavailable (${err?.message || 'context failed'}).`);
-  throw err;
+const rendererAttempts = [
+  { canvas, antialias: !IS_XBOX, stencil: false, powerPreference: IS_XBOX ? 'default' : 'high-performance' },
+  { canvas, antialias: false, alpha: false, stencil: false, depth: true, powerPreference: 'default', failIfMajorPerformanceCaveat: false },
+];
+let lastErr = null;
+for (const opts of rendererAttempts) {
+  try {
+    const candidate = new THREE.WebGLRenderer(opts);
+    if (candidate && candidate.getContext()) {
+      renderer = candidate;
+      break;
+    }
+  } catch (err) {
+    lastErr = err;
+  }
 }
-if (!renderer || !renderer.getContext()) {
-  showFatalLoader('WebGL graphics context could not be initialized on this browser.');
-  throw new Error('WebGL context null');
+if (!renderer) {
+  const hasGL1 = Boolean(canvas.getContext('webgl') || canvas.getContext('experimental-webgl'));
+  const hint = IS_XBOX
+    ? 'Xbox Edge paused 3D graphics (common after an earlier tab froze). Press the Xbox button → highlight Microsoft Edge → press Menu (≡) → Quit, then reopen Edge.'
+    : `WebGL2 context could not be created (${lastErr?.message || (hasGL1 ? 'WebGL1 only' : 'WebGL blocked')}).`;
+  showFatalLoader(hint);
+  throw lastErr || new Error('WebGL2 context null');
 }
 
 function applySafeViewport() {
