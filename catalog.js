@@ -10,9 +10,41 @@
 
   const EXPERIENCES = [
     {
-      id: 'resonance-hall',
+      id: 'midnight-pool',
       bench: true,
       badge: 'On the Bench · New',
+      title: 'Midnight Pool · Surface Tension',
+      subtitle: 'Rooftop Infinity Pool, Helicopter & Underwater Breach',
+      heroSummary: 'Float or dive in a midnight rooftop infinity pool beneath a hovering night-ops helicopter, with real Snell’s window optics, rotor downwash waves, and spatial air-to-water audio.',
+      description: 'Reimagined from the ground up for Xbox One Edge (48 draw calls, 12k tris, zero raymarch stalls): swim or walk the wet concrete terrace, dive beneath glowing mosaic tiles to watch the helicopter through Snell’s window, and breach the surface into 3D HRTF rotor wash and xenon searchlight.',
+      category: '3D Rooftop · Spatial Audio',
+      platforms: 'Xbox One · Browser · Mobile',
+      makers: 'Christopher · Neon · Wren',
+      url: 'midnight-pool/',
+      coverUrl: 'art/hub/midnight-pool.jpg',
+      objectPosition: '50% 46%',
+      accent: '#38bdf8',
+      glow: 'rgba(56, 189, 248, 0.38)',
+      bgTint: 'radial-gradient(ellipse at 24% 18%, rgba(56, 189, 248, 0.24) 0%, rgba(244, 63, 94, 0.1) 48%, rgba(7, 9, 14, 0) 76%)',
+      quickHints: [
+        ['LS / RS', 'Swim & Look'],
+        ['A', 'Dive / Surface'],
+        ['LT / RT', 'Depth'],
+        ['X', 'Chopper Pass'],
+        ['Y', 'Viewpoints']
+      ],
+      controls: [
+        ['Swim Pool / Walk Rooftop Deck', 'Left Stick'],
+        ['360° Free Look (Look Up Underwater!)', 'Right Stick'],
+        ['Quick Dive Under / Breach Surface', 'A'],
+        ['Smooth Depth Control (Hover at Waterline)', 'LT (Dive) / RT (Rise)'],
+        ['Toggle Close Helicopter Hover / Patrol', 'X'],
+        ['Cycle 4 Camera Viewpoints', 'Y'],
+        ['Hide HUD / Mute Spatial Audio', 'LB / RB']
+      ]
+    },
+    {
+      id: 'resonance-hall',
       title: 'Resonance Hall',
       subtitle: 'Step Into the Music · 3D Spatial Listening Room',
       heroSummary: 'Walk a hushed walnut corridor into a vaulted listening hall with 3D HRTF acoustics, binaural tracks, and wall visualizers.',

@@ -1,0 +1,21 @@
+{
+  "version": "1.0",
+  "author": "Wren (Skylark)",
+  "helicopterModule": "wren/helicopter.js",
+  "audioModule": "wren/audio.js",
+  "skyPano": "wren/sky_pano.jpg",
+  "metalPlate": "wren/metal_plate.jpg",
+  "notes": "Include all six MP3s next to audio.js. Skyline 1536x768 horizon v=.5 dark gap centered. Wet rivets 512 square. Head-relative HRTF, eight-centimeter fade, separate entry and resurfacing cues. Waterline effects created with OpenAI Sound by Wren. No film dependency.",
+  "sha256": {
+    "deep.mp3": "fe661254eb9077e89fa5f307ce94774991ad2ca695217af4ee5923f27ca38987",
+    "dive.mp3": "d6c7936efa7456077ee9e62f29a60438a8b92a0ff244b6dd107506d3e47fe7d7",
+    "rise.mp3": "54767b06740237f4448d20d5f61de4f0dba8d8799a0d3110cae91d1c818379e5",
+    "rotor.mp3": "85dc4c92599e9085be7b21c0847e363f8ba890f55c4b6327e3be0db35302eca4",
+    "stroke.mp3": "2235f08385d8b387a52f528c5ae840c21353e3278b45b958bde4640a32322be8",
+    "tile.mp3": "81aeac6e3fd9b0216a82de87a3d9b52d77044cbafd93caf6b9a8ab55cbc73b32",
+    "metal_plate.jpg": "416ef4626eefcce8ecc2ce0507a2e47be7d67d2723ed87d253dc0a3fefdd62f7",
+    "audio.js": "f4aa8eca2252fd3d13fbb69a043ec4d2b3005bd1720c92db100c66a077c214ba",
+    "sky_pano.jpg": "984cc485bc8efbc53b01ff4e40ba7a13249fc8772550e671f3c6845ae8d542bf",
+    "helicopter.js": "a3f2748e2fc22a33d30ba2af947fd26dbe06f4fa37f3cf09a0c741fb7f55f8e4"
+  }
+}
